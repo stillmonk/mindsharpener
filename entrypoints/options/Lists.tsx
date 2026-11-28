@@ -12,7 +12,19 @@ import { normalizeDomain } from '@/lib/domains';
 import { ALLOW_CATEGORIES, BLOCK_CATEGORIES, missingDomains, type Category } from '@/lib/categories';
 import { resolveProfile } from '@/lib/profiles';
 import type { T } from '@/lib/i18n';
-import { Section, ghostBtn, inputClass, primaryBtn } from './ui';
+import {
+  Notice,
+  Section,
+  SubSection,
+  card,
+  choice,
+  dangerBtn,
+  ghostBtn,
+  inputClass,
+  pill,
+  primaryBtn,
+  textBtn,
+} from './ui';
 
 export function ProfilesSection({
   profiles,
@@ -74,13 +86,8 @@ export function ProfilesSection({
     { value: 'allowlist', title: t('modeAllowlist'), desc: t('modeAllowlistDesc') },
   ];
 
-  const tab = (active: boolean) =>
-    `rounded-full border px-3.5 py-1.5 text-sm transition-colors flex items-center gap-2 ${
-      active ? 'border-edge bg-edge/10 text-edge' : 'border-line bg-panel hover:border-muted'
-    }`;
-
   return (
-    <Section title={t('profilesTitle')} desc={t('profilesDesc')}>
+    <Section id="profiles" title={t('profilesTitle')} desc={t('profilesDesc')}>
       <div className="flex flex-wrap gap-2">
         {profiles.map((p) => (
           <button
@@ -90,7 +97,7 @@ export function ProfilesSection({
               setEditing(null);
             }}
             aria-pressed={p.id === selected.id}
-            className={tab(p.id === selected.id)}
+            className={pill(p.id === selected.id)}
           >
             {p.name}
             {activeIds.includes(p.id) && (
@@ -104,7 +111,7 @@ export function ProfilesSection({
               setEditing('new');
               setName('');
             }}
-            className="rounded-full border border-dashed border-line px-3.5 py-1.5 text-sm text-muted hover:text-paper hover:border-muted transition-colors"
+            className="shrink-0 h-9 rounded-full border border-dashed border-white/15 px-4 text-[13px] text-muted hover:text-paper hover:border-white/30 transition-colors"
           >
             + {t('newProfile')}
           </button>
@@ -134,23 +141,23 @@ export function ProfilesSection({
         </form>
       )}
 
-      <div className="flex flex-col gap-5 rounded-xl border border-line p-4">
+      <div className={`${card} flex flex-col gap-6 p-5 sm:p-6`}>
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-base font-semibold truncate">{selected.name}</h3>
+          <h3 className="text-xl font-light tracking-tight truncate">{selected.name}</h3>
           <div className="flex gap-4 text-xs shrink-0">
             <button
               onClick={() => {
                 setEditing('rename');
                 setName(selected.name);
               }}
-              className="text-muted hover:text-paper transition-colors"
+              className={textBtn}
             >
               {t('rename')}
             </button>
             <button
               onClick={remove}
               disabled={profiles.length === 1 || locked}
-              className="text-muted hover:text-red-400 disabled:opacity-30 disabled:hover:text-muted disabled:cursor-not-allowed transition-colors"
+              className={dangerBtn}
             >
               {t('delete')}
             </button>
@@ -158,9 +165,7 @@ export function ProfilesSection({
         </div>
 
         {locked && (
-          <p className="text-sm rounded-lg border border-edge/40 bg-edge/10 text-edge px-3 py-2">
-            {t('profileActive')}
-          </p>
+          <Notice>{t('profileActive')}</Notice>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -169,11 +174,7 @@ export function ProfilesSection({
               key={m.value}
               disabled={locked}
               onClick={() => update({ mode: m.value })}
-              className={`text-left rounded-xl border px-4 py-3 transition-colors disabled:cursor-not-allowed ${
-                selected.mode === m.value
-                  ? 'border-edge bg-edge/10'
-                  : 'border-line bg-panel hover:border-muted disabled:opacity-50'
-              }`}
+              className={choice(selected.mode === m.value)}
             >
               <div className={`text-sm font-medium ${selected.mode === m.value ? 'text-edge' : ''}`}>
                 {m.title}
@@ -256,7 +257,7 @@ function DomainList({
   const add = (values: string[]) => onChange([...new Set([...domains, ...values])]);
 
   return (
-    <Section title={title}>
+    <SubSection title={title}>
       {canAdd && (
         <>
           <form
@@ -300,7 +301,7 @@ function DomainList({
                       onClick={() => add(missing)}
                       disabled={done}
                       title={done ? t('categoryDone') : t('categoryAddN', { n: missing.length })}
-                      className="text-xs rounded-full border border-line px-3 py-1 text-muted hover:text-paper hover:border-muted disabled:opacity-40 disabled:hover:text-muted disabled:hover:border-line disabled:cursor-default transition-colors"
+                      className="text-xs h-8 rounded-full border border-white/[0.08] px-3.5 text-soft hover:text-paper hover:border-white/20 disabled:opacity-40 disabled:hover:text-soft disabled:hover:border-white/[0.08] disabled:cursor-default transition-colors"
                     >
                       {done ? '✓' : '+'} {t(c.label)}
                       {!done && <span className="ml-1.5 tabular-nums opacity-60">{missing.length}</span>}
@@ -320,7 +321,7 @@ function DomainList({
                       <button
                         key={p.label}
                         onClick={() => add(p.domains)}
-                        className="text-xs rounded-full border border-line px-3 py-1 text-muted hover:text-paper hover:border-muted transition-colors"
+                        className="text-xs h-8 rounded-full border border-white/[0.08] px-3.5 text-soft hover:text-paper hover:border-white/20 transition-colors"
                       >
                         + {p.label}
                       </button>
@@ -332,10 +333,10 @@ function DomainList({
         </>
       )}
 
-      {warning && <p className="text-sm text-edge">{warning}</p>}
+      {warning && <Notice>{warning}</Notice>}
 
       {domains.length === 0 ? (
-        <p className="text-sm text-muted">{t('emptyList')}</p>
+        <p className="text-[13px] text-soft">{t('emptyList')}</p>
       ) : (
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
@@ -349,21 +350,21 @@ function DomainList({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('filterPlaceholder')}
                 aria-label={t('filterPlaceholder')}
-                className={`w-44 !py-1 text-xs ${inputClass}`}
+                className="w-44 h-8 rounded-full bg-white/[0.04] border border-white/[0.08] px-3.5 text-xs outline-none focus:border-edge/60 transition-colors"
               />
             )}
           </div>
           {matches.length === 0 ? (
             <p className="text-sm text-muted">{t('noMatches')}</p>
           ) : (
-            <ul className="rounded-xl border border-line divide-y divide-line overflow-hidden">
+            <ul className="rounded-2xl border border-white/[0.06] bg-white/[0.02] divide-y divide-white/[0.06] overflow-hidden">
               {shown.map((d) => (
-                <li key={d} className="flex items-center justify-between px-4 py-2.5 bg-panel">
+                <li key={d} className="flex items-center justify-between px-4 py-2.5">
                   <span className="text-sm">{d}</span>
                   <button
                     onClick={() => onChange(domains.filter((x) => x !== d))}
                     disabled={!canRemove}
-                    className="text-xs text-muted hover:text-red-400 disabled:opacity-30 disabled:hover:text-muted disabled:cursor-not-allowed transition-colors"
+                    className={dangerBtn}
                   >
                     {t('remove')}
                   </button>
@@ -383,6 +384,6 @@ function DomainList({
         </div>
       )}
       <p className="text-xs text-muted">{t('subdomainsNote')}</p>
-    </Section>
+    </SubSection>
   );
 }

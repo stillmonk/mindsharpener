@@ -26,6 +26,7 @@ import { useNow, useSettings, useStorageItem, useT } from '@/lib/hooks';
 import type { ResolvedLang, T } from '@/lib/i18n';
 import { FrictionGate, ghostBtn, primaryPill } from '@/components/FrictionGate';
 import { Ring } from '@/components/Ring';
+import { dayInsight } from '@/lib/insight';
 
 const DURATIONS = [25, 50, 90];
 const EDGE = 'var(--color-edge)';
@@ -208,14 +209,7 @@ function IconButton({
 /** El anillo del día: minutos de foco frente al objetivo, con una frase que lo explica. */
 function DayOverview({ day, t }: { day: Day; t: T }) {
   const { minutes, goal, streakDays, sessions } = day;
-  const insight =
-    goal <= 0
-      ? t('insightNoGoal')
-      : minutes >= goal
-        ? t('insightMet')
-        : minutes < 1
-          ? t('insightStart')
-          : t('insightOnTrack', { left: formatMinutes(goal - minutes) });
+  const insight = dayInsight(minutes, goal, t);
 
   return (
     <section className="flex flex-col items-center gap-3.5">

@@ -284,6 +284,17 @@ const es = {
   bAvoided: 'Hoy ya has frenado {n} distracciones.',
   bAvoidedOne: 'Es la primera distracción que frenas hoy.',
   bWaitFor: 'Respira: en {time} estará aquí.',
+
+  // Ajustes: índice y cabecera
+  navProgress: 'Progreso',
+  navProfiles: 'Perfiles',
+  navSchedules: 'Horarios',
+  navFeeds: 'Redes sociales',
+  navSessions: 'Sesiones',
+  navGeneral: 'General',
+  navLabel: 'Secciones de los ajustes',
+  thisWeek: 'Esta semana',
+  allTime: 'Desde que empezaste',
 };
 
 export type Key = keyof typeof es;
@@ -553,6 +564,16 @@ const en: Record<Key, string> = {
   bAvoided: "You've already stopped {n} distractions today.",
   bAvoidedOne: "That's the first distraction you've stopped today.",
   bWaitFor: 'Breathe: it will still be here in {time}.',
+
+  navProgress: 'Progress',
+  navProfiles: 'Profiles',
+  navSchedules: 'Schedules',
+  navFeeds: 'Social media',
+  navSessions: 'Sessions',
+  navGeneral: 'General',
+  navLabel: 'Settings sections',
+  thisWeek: 'This week',
+  allTime: 'Since you started',
 };
 
 const DICTS = { es, en } as const;

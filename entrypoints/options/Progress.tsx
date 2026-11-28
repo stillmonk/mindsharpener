@@ -4,7 +4,9 @@ import { focusToday, formatMinutes } from '@/lib/session';
 import { lastDays, streak } from '@/lib/policy';
 import { useNow } from '@/lib/hooks';
 import type { ResolvedLang, T } from '@/lib/i18n';
-import { Group, Section, Select } from './ui';
+import { Ring } from '@/components/Ring';
+import { dayInsight } from '@/lib/insight';
+import { Section, card, selectClass } from './ui';
 
 const RANGES = [7, 30] as const;
 type Range = (typeof RANGES)[number];
@@ -38,37 +40,57 @@ export function ProgressPanel({
     0,
   );
   const streakDays = streak(history, goal, now);
+  const hasData = days.some((d) => d.stats.focus > 0);
 
-  const tiles = [
-    { label: t('today'), value: formatMinutes(today), sub: t('ofGoal', { goal: formatMinutes(goal) }) },
-    {
-      label: t('statStreak'),
-      value: streakDays === 1 ? t('streakDay') : t('streakDays', { n: streakDays }),
-    },
-    { label: t('lastNDays', { n: 7 }), value: formatMinutes(week) },
+  const totals = [
     { label: t('statFocus'), value: formatMinutes(stats.focusMinutes) },
     { label: t('statSessions'), value: String(stats.sessionsCompleted) },
     { label: t('statBlocked'), value: String(stats.blockedAttempts) },
   ];
 
-  const hasData = days.some((d) => d.stats.focus > 0);
-
   return (
-    <Section title={t('statsTitle')} desc={t('statsPrivacy')}>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {tiles.map((it) => (
-          <div key={it.label} className="rounded-xl border border-line bg-panel px-4 py-3">
-            <div className="text-2xl font-semibold tabular">
-              {it.value}
-              {it.sub && <span className="text-xs font-normal text-muted ml-1.5">{it.sub}</span>}
+    <Section id="progress" title={t('navProgress')} desc={t('statsPrivacy')}>
+      {/* El día: el mismo anillo que en el popup, con la racha y la semana al lado. */}
+      <div className={`${card} p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-8`}>
+        <div
+          role={goal > 0 ? 'progressbar' : undefined}
+          aria-valuemin={goal > 0 ? 0 : undefined}
+          aria-valuemax={goal > 0 ? goal : undefined}
+          aria-valuenow={goal > 0 ? Math.min(today, goal) : undefined}
+          aria-label={t('dailyGoal')}
+        >
+          <Ring size={176} stroke={5} progress={goal > 0 ? today / goal : 0} color="var(--color-edge)">
+            <span className="text-[10px] tracking-[0.16em] uppercase text-muted">{t('focusTodayLabel')}</span>
+            <span className="text-[38px] font-light tracking-tight tabular leading-tight">
+              {formatMinutes(today)}
+            </span>
+            {goal > 0 && (
+              <span className="text-xs text-muted">{t('ofGoal', { goal: formatMinutes(goal) })}</span>
+            )}
+          </Ring>
+        </div>
+
+        <div className="flex-1 flex flex-col gap-6 w-full">
+          <p className="text-[15px] leading-relaxed text-[#c3cad5] text-center sm:text-left">
+            {dayInsight(today, goal, t)}
+          </p>
+          <dl className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1">
+              <dt className="eyebrow text-muted">{t('statStreak')}</dt>
+              <dd className={`text-[28px] font-light tracking-tight tabular ${streakDays > 0 ? 'text-edge' : ''}`}>
+                {streakDays === 1 ? t('streakDay') : t('streakDays', { n: streakDays })}
+              </dd>
             </div>
-            <div className="text-xs text-muted mt-0.5">{it.label}</div>
-          </div>
-        ))}
+            <div className="flex flex-col gap-1">
+              <dt className="eyebrow text-muted">{t('thisWeek')}</dt>
+              <dd className="text-[28px] font-light tracking-tight tabular">{formatMinutes(week)}</dd>
+            </div>
+          </dl>
+        </div>
       </div>
 
-      <div className="rounded-xl border border-line bg-panel p-4 flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
+      <div className={`${card} p-5 sm:p-6 flex flex-col gap-4`}>
+        <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <h3 className="text-sm font-medium">{t('chartTitle')}</h3>
             {goal > 0 && (
@@ -80,14 +102,14 @@ export function ProgressPanel({
               </span>
             )}
           </div>
-          <div className="flex rounded-lg border border-line overflow-hidden text-xs" role="group">
+          <div role="group" className="flex gap-1 p-1 rounded-full bg-white/[0.04] text-xs">
             {RANGES.map((r) => (
               <button
                 key={r}
                 onClick={() => setRange(r)}
                 aria-pressed={range === r}
-                className={`px-3 py-1 whitespace-nowrap transition-colors ${
-                  range === r ? 'bg-edge/15 text-edge' : 'text-muted hover:text-paper'
+                className={`h-7 px-3.5 rounded-full whitespace-nowrap transition-colors ${
+                  range === r ? 'bg-white/12 text-paper font-medium' : 'text-soft hover:text-paper'
                 }`}
               >
                 {t('lastNDays', { n: r })}
@@ -95,49 +117,69 @@ export function ProgressPanel({
             ))}
           </div>
         </div>
+
         {hasData ? (
           <FocusChart days={days} goal={goal} lang={lang} t={t} />
         ) : (
-          <p className="text-sm text-muted py-10 text-center">{t('noHistory')}</p>
+          <p className="text-sm text-muted py-12 text-center">{t('noHistory')}</p>
         )}
-        {hasData && (
-          <details className="text-xs text-muted">
-            <summary className="cursor-pointer hover:text-paper w-fit">{t('chartTable')}</summary>
-            <table className="mt-2 w-full tabular">
-              <thead>
-                <tr className="text-left">
-                  <th className="font-normal py-1">{t('date')}</th>
-                  <th className="font-normal py-1 text-right">{t('statFocus')}</th>
-                  <th className="font-normal py-1 text-right">{t('statSessions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...days].reverse().map((d) => (
-                  <tr key={d.key} className="border-t border-line text-paper">
-                    <td className="py-1">
-                      {d.date.toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'short' })}
-                    </td>
-                    <td className="py-1 text-right">{formatMinutes(d.stats.focus)}</td>
-                    <td className="py-1 text-right">{d.stats.sessions}</td>
+
+        <div className="flex items-center justify-between gap-4 flex-wrap border-t border-white/[0.06] pt-4">
+          {hasData ? (
+            <details className="text-xs text-muted order-2 sm:order-1 w-full sm:w-auto">
+              <summary className="cursor-pointer hover:text-paper w-fit">{t('chartTable')}</summary>
+              <table className="mt-3 w-full sm:min-w-80 tabular">
+                <thead>
+                  <tr className="text-left">
+                    <th className="font-normal py-1">{t('date')}</th>
+                    <th className="font-normal py-1 text-right">{t('statFocus')}</th>
+                    <th className="font-normal py-1 text-right">{t('statSessions')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </details>
-        )}
+                </thead>
+                <tbody>
+                  {[...days].reverse().map((d) => (
+                    <tr key={d.key} className="border-t border-white/[0.06] text-paper">
+                      <td className="py-1.5">
+                        {d.date.toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'short' })}
+                      </td>
+                      <td className="py-1.5 text-right">{formatMinutes(d.stats.focus)}</td>
+                      <td className="py-1.5 text-right">{d.stats.sessions}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          ) : (
+            <span />
+          )}
+          <label className="flex items-center gap-3 order-1 sm:order-2 sm:self-start">
+            <span className="text-sm text-soft">{t('dailyGoal')}</span>
+            <select
+              value={goal}
+              onChange={(e) => updateSettings({ dailyGoalMinutes: Number(e.target.value) })}
+              className={selectClass}
+            >
+              {[30, 60, 90, 120, 180, 240, 300, 360].map((m) => (
+                <option key={m} value={m}>
+                  {formatMinutes(m)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
 
-      <Group>
-        <Select
-          label={t('dailyGoal')}
-          value={goal}
-          options={[30, 60, 90, 120, 180, 240, 300, 360].map((m) => ({
-            value: m,
-            label: formatMinutes(m),
-          }))}
-          onChange={(v) => updateSettings({ dailyGoalMinutes: v })}
-        />
-      </Group>
+      <div className="flex flex-col gap-3">
+        <h3 className="eyebrow text-muted">{t('allTime')}</h3>
+        <dl className={`${card} grid grid-cols-3 divide-x divide-white/[0.06]`}>
+          {totals.map((it) => (
+            <div key={it.label} className="px-4 sm:px-5 py-4 flex flex-col-reverse gap-1">
+              <dt className="text-xs text-muted">{it.label}</dt>
+              <dd className="text-[22px] font-light tracking-tight tabular">{it.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </Section>
   );
 }
@@ -213,7 +255,7 @@ function FocusChart({
               x2={width - pad.right}
               y1={y(v)}
               y2={y(v)}
-              className="stroke-line"
+              stroke="rgba(255,255,255,0.06)"
               strokeWidth={1}
             />
             <text
@@ -286,7 +328,7 @@ function FocusChart({
 
       {hovered && hover !== null && (
         <div
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-lg border border-line bg-ink px-2.5 py-1.5 text-xs shadow-lg whitespace-nowrap"
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-xl border border-white/10 bg-ink/95 px-3 py-1.5 text-xs shadow-lg whitespace-nowrap"
           style={{
             left: Math.min(
               Math.max(pad.left + band * hover + band / 2, 70),
