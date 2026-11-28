@@ -15,7 +15,7 @@ import {
 import { loadProfiles } from '@/lib/profiles';
 import { normalizeDomain } from '@/lib/domains';
 import type { T } from '@/lib/i18n';
-import { Section, ghostBtn } from './ui';
+import { SubSection, ghostBtn } from './ui';
 
 const domainsFrom = (value: unknown): string[] =>
   Array.isArray(value)
@@ -155,7 +155,7 @@ export function Backup({ locked, t }: { locked: boolean; t: T }) {
   };
 
   return (
-    <Section title={t('backupTitle')} desc={t('backupDesc')}>
+    <SubSection title={t('backupTitle')} desc={t('backupDesc')}>
       <div className="flex gap-2">
         <button onClick={exportConfig} className={ghostBtn}>
           {t('export')}
@@ -175,7 +175,7 @@ export function Backup({ locked, t }: { locked: boolean; t: T }) {
           }}
         />
       </div>
-      {message && <p className="text-sm text-muted">{message}</p>}
-    </Section>
+      {message && <p className="text-[13px] text-soft">{message}</p>}
+    </SubSection>
   );
 }

@@ -10,7 +10,7 @@ import {
 } from '@/lib/storage';
 import { FEED_SITES, feedPrefs, feedSite, patchFeedPrefs, type FeedSiteId } from '@/lib/feeds';
 import type { Key, T } from '@/lib/i18n';
-import { Group, Section, Select, Toggle } from './ui';
+import { Group, Section, Select, SubSection, Toggle, choice, pill } from './ui';
 
 export function FeedPrefs({
   settings,
@@ -38,14 +38,9 @@ export function FeedPrefs({
       : !site.domains.some((d) => p.allowlist.includes(d)),
   );
 
-  const tab = (active: boolean) =>
-    `shrink-0 rounded-full border px-3.5 py-1.5 text-sm transition-colors flex items-center gap-2 ${
-      active ? 'border-edge bg-edge/10 text-edge' : 'border-line bg-panel hover:border-muted'
-    }`;
-
   return (
-    <Section title={t('feedsTitle')} desc={t('feedsDesc')}>
-      <div role="tablist" className="flex gap-2 overflow-x-auto pb-1 -mb-1">
+    <Section id="feeds" title={t('feedsTitle')} desc={t('feedsDesc')}>
+      <div role="tablist" className="flex flex-wrap gap-2">
         {FEED_SITES.map((s) => {
           const n = onCount(s.id);
           return (
@@ -54,7 +49,7 @@ export function FeedPrefs({
               role="tab"
               aria-selected={s.id === siteId}
               onClick={() => setSiteId(s.id)}
-              className={tab(s.id === siteId)}
+              className={pill(s.id === siteId)}
             >
               {s.name}
               {n > 0 && (
@@ -70,7 +65,7 @@ export function FeedPrefs({
 
       <div role="tabpanel" className="flex flex-col gap-3">
         {fullyBlocked && (
-          <p className="text-sm text-muted">{t('feedsFullyBlocked', { name: site.name })}</p>
+          <p className="text-[13px] text-soft">{t('feedsFullyBlocked', { name: site.name })}</p>
         )}
         <Group>
           {site.options.map((o) => (
@@ -101,7 +96,7 @@ export function PomodoroPrefs({ settings, t }: { settings: Settings; t: T }) {
   const mins = (values: number[]) => values.map((v) => ({ value: v, label: `${v} min` }));
 
   return (
-    <Section title={t('pomoTitle')}>
+    <SubSection title={t('pomoTitle')}>
       <Group>
         <Toggle label={t('pomoEnable')} checked={p.enabled} onChange={(v) => set({ enabled: v })} />
         {p.enabled && (
@@ -132,7 +127,7 @@ export function PomodoroPrefs({ settings, t }: { settings: Settings; t: T }) {
           </>
         )}
       </Group>
-    </Section>
+    </SubSection>
   );
 }
 
@@ -148,7 +143,7 @@ export function FrictionPrefs({
   const current = FRICTIONS.indexOf(settings.friction);
 
   return (
-    <Section title={t('frictionTitle')} desc={t('frictionDesc')}>
+    <SubSection title={t('frictionTitle')} desc={t('frictionDesc')}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {FRICTIONS.map((f: Friction, i) => {
           const selected = settings.friction === f;
@@ -159,9 +154,7 @@ export function FrictionPrefs({
               key={f}
               disabled={disabled}
               onClick={() => updateSettings({ friction: f })}
-              className={`text-left rounded-xl border px-4 py-3 transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                selected ? 'border-edge bg-edge/10' : 'border-line bg-panel hover:border-muted'
-              }`}
+              className={choice(selected)}
             >
               <div className={`text-sm font-medium ${selected ? 'text-edge' : ''}`}>
                 {t(`f_${f}` as Key)}
@@ -182,13 +175,13 @@ export function FrictionPrefs({
           />
         </Group>
       )}
-    </Section>
+    </SubSection>
   );
 }
 
 export function LanguagePrefs({ settings, t }: { settings: Settings; t: T }) {
   return (
-    <Section title={t('languageTitle')}>
+    <SubSection title={t('languageTitle')}>
       <Group>
         <Select<Lang>
           label={t('languageTitle')}
@@ -201,7 +194,7 @@ export function LanguagePrefs({ settings, t }: { settings: Settings; t: T }) {
           onChange={(v) => updateSettings({ language: v })}
         />
       </Group>
-    </Section>
+    </SubSection>
   );
 }
 
@@ -221,9 +214,9 @@ export function PassPrefs({
     locked ? values.filter((v) => v <= current) : values;
 
   return (
-    <Section title={t('passTitle')} desc={t('passDesc')}>
+    <SubSection title={t('passTitle')} desc={t('passDesc')}>
       {settings.friction === 'locked' ? (
-        <p className="text-sm text-muted">{t('passStrictNote')}</p>
+        <p className="text-[13px] text-soft">{t('passStrictNote')}</p>
       ) : (
         <Group>
           <Select
@@ -248,6 +241,6 @@ export function PassPrefs({
           )}
         </Group>
       )}
-    </Section>
+    </SubSection>
   );
 }

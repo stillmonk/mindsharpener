@@ -4,7 +4,7 @@ import { resolveProfile } from '@/lib/profiles';
 import { isScheduleActive, toMinutes } from '@/lib/schedule';
 import type { T } from '@/lib/i18n';
 import { useNow } from '@/lib/hooks';
-import { Section, inputClass, primaryBtn } from './ui';
+import { Section, Switch, card, dangerBtn, inputClass, pill, primaryBtn, selectClass } from './ui';
 
 /** Lunes primero en la interfaz; los valores siguen Date.getDay(). */
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -26,40 +26,30 @@ export function Schedules({
   const save = (next: Schedule[]) => schedulesItem.setValue(next);
 
   return (
-    <Section title={t('schedulesTitle')} desc={t('schedulesDesc')}>
+    <Section id="schedules" title={t('schedulesTitle')} desc={t('schedulesDesc')}>
       {schedules.length === 0 ? (
-        <p className="text-sm text-muted">{t('noSchedules')}</p>
+        <p className={`${card} px-5 py-6 text-[13px] text-soft text-center`}>{t('noSchedules')}</p>
       ) : (
-        <ul className="rounded-xl border border-line divide-y divide-line overflow-hidden">
+        <ul className={`${card} divide-y divide-white/[0.06] overflow-hidden`}>
           {schedules.map((s) => {
             const active = isScheduleActive(s, new Date(now));
             // Con el bloqueo activo, un horario encendido no se puede apagar ni borrar.
             const frozen = locked && s.enabled;
             return (
-              <li key={s.id} className="flex items-center gap-4 px-4 py-3 bg-panel">
-                <button
-                  role="switch"
-                  aria-checked={s.enabled}
-                  aria-label={t('enabledLabel')}
+              <li key={s.id} className="flex items-center gap-4 px-5 py-4">
+                <Switch
+                  checked={s.enabled}
+                  label={t('enabledLabel')}
                   disabled={frozen}
-                  onClick={() =>
+                  onChange={() =>
                     save(schedules.map((x) => (x.id === s.id ? { ...x, enabled: !x.enabled } : x)))
                   }
-                  className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                    s.enabled ? 'bg-edge' : 'bg-line'
-                  }`}
-                >
-                  <span
-                    className={`absolute top-0.5 h-4 w-4 rounded-full bg-paper transition-[left] ${
-                      s.enabled ? 'left-[18px]' : 'left-0.5'
-                    }`}
-                  />
-                </button>
+                />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm flex items-center gap-2">
                     <span className="truncate">{s.name}</span>
                     {active && (
-                      <span className="text-[10px] uppercase tracking-wider text-edge border border-edge/40 rounded px-1.5 py-0.5">
+                      <span className="text-[10px] uppercase tracking-[0.14em] text-edge bg-edge/10 rounded-full px-2 py-0.5">
                         {t('activeNow')}
                       </span>
                     )}
@@ -76,7 +66,7 @@ export function Schedules({
                 <button
                   disabled={frozen}
                   onClick={() => save(schedules.filter((x) => x.id !== s.id))}
-                  className="text-xs text-muted hover:text-red-400 disabled:opacity-30 disabled:hover:text-muted disabled:cursor-not-allowed transition-colors"
+                  className={dangerBtn}
                 >
                   {t('delete')}
                 </button>
@@ -119,7 +109,7 @@ function NewSchedule({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl border border-dashed border-line p-4"
+      className="flex flex-col gap-4 rounded-3xl border border-dashed border-white/10 p-5"
       onSubmit={(e) => {
         e.preventDefault();
         if (days.length === 0 || !start || !end || start === end) {
@@ -153,11 +143,7 @@ function NewSchedule({
             key={d}
             onClick={() => toggleDay(d)}
             aria-pressed={days.includes(d)}
-            className={`h-8 min-w-8 px-2 rounded-lg text-xs border transition-colors ${
-              days.includes(d)
-                ? 'border-edge bg-edge/10 text-edge'
-                : 'border-line bg-panel text-muted hover:border-muted'
-            }`}
+            className={`${pill(days.includes(d))} justify-center`}
           >
             {dayNames[d]}
           </button>
@@ -170,7 +156,7 @@ function NewSchedule({
             type="time"
             value={start}
             onChange={(e) => setStart(e.target.value)}
-            className={`${inputClass} [color-scheme:dark]`}
+            className={`${inputClass} [color-scheme:dark] tabular`}
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -179,7 +165,7 @@ function NewSchedule({
             type="time"
             value={end}
             onChange={(e) => setEnd(e.target.value)}
-            className={`${inputClass} [color-scheme:dark]`}
+            className={`${inputClass} [color-scheme:dark] tabular`}
           />
         </label>
         {profiles.length > 1 && (
@@ -188,7 +174,7 @@ function NewSchedule({
             <select
               value={resolveProfile(profiles, profileId)?.id}
               onChange={(e) => setProfileId(e.target.value)}
-              className={`${inputClass} [color-scheme:dark]`}
+              className={selectClass}
             >
               {profiles.map((p) => (
                 <option key={p.id} value={p.id}>

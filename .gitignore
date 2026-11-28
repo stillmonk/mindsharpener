@@ -7,3 +7,6 @@ web-ext.config.ts
 Thumbs.db
 .env
 .env.*
+
+# Análisis interno de la competencia (no publicar)
+store/COMPETENCIA.md
