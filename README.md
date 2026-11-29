@@ -40,6 +40,7 @@ Funciona en Brave, Chrome, Edge y otros navegadores basados en Chromium, y en Fi
 - **Clic derecho «Bloquear esta web»**: en una página, en un enlace o en el icono, añade su dominio al perfil que elijas.
 - **Horarios**: el bloqueo se activa solo (p. ej. de lunes a viernes de 9:00 a 13:00), también en franjas que cruzan la medianoche.
 - **Pase temporal**: si de verdad necesitas una web bloqueada, pide unos minutos (por defecto 5 min, 2 al día) pagando la misma fricción que para rendirte. Al acabar, la pestaña vuelve sola a la página de foco.
+- **Pausa consciente**: fuera de las sesiones y horarios, las webs que elijas te preguntan a qué vienes antes de dejarte entrar. Esperas unos segundos, escribes tu intención y eliges 1, 5 o 15 minutos; al acabar, la web te pregunta si lo hiciste. Con límite diario opcional por web.
 - **Panel lateral** (Chrome, Brave y Edge; barra lateral en Firefox): deja la sesión siempre a la vista junto a la web en la que trabajas.
 - **Atajo de teclado**: `Alt+Mayús+F` («F de foco») abre el popup con el cursor en la tarea; Enter empieza la sesión. Se puede cambiar en `brave://extensions/shortcuts`.
 - **Redes sociales sin distracciones**: en YouTube bloquea Shorts y oculta el inicio, las recomendaciones y los comentarios; en Instagram, X, Reddit, Facebook y LinkedIn quita el feed de inicio, los Reels, Explorar o las tendencias (experimental: avisa en un issue si algo deja de ocultarse). Durante el foco o siempre, cada red por separado.
