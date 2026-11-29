@@ -2,6 +2,7 @@ import {
   blockingStateItem,
   getSettings,
   passesItem,
+  pausesItem,
   profilesItem,
   schedulesItem,
   sessionItem,
@@ -20,6 +21,15 @@ import {
   passDomainFor,
   type PassResponse,
 } from '@/lib/policy';
+import {
+  MIN_INTENTION,
+  currentPauses,
+  grantPause as addPause,
+  pauseDomainFor,
+  pauseLeft,
+  pauseOptions,
+  type PauseResponse,
+} from '@/lib/pause';
 import { loadProfiles, resolveProfile } from '@/lib/profiles';
 import { makeT, resolveLang } from '@/lib/i18n';
 import { domainToBlock, menuItems, parseMenuId, type MenuKind } from '@/lib/menus';
@@ -72,10 +82,11 @@ export default defineBackground(() => {
     }
 
     const date = new Date(now);
-    const [{ profiles, activeSchedules }, settings, storedPasses] = await Promise.all([
+    const [{ profiles, activeSchedules }, settings, storedPasses, storedPauses] = await Promise.all([
       activeProfiles(session, date),
       getSettings(),
       passesItem.getValue(),
+      pausesItem.getValue(),
     ]);
     const policy = effectivePolicy(profiles);
     const focusing = session?.kind === 'focus';
@@ -100,11 +111,19 @@ export default defineBackground(() => {
     const expired = storedPasses.active.filter((a) => !passes.active.some((p) => p.domain === a.domain));
     if (JSON.stringify(passes) !== JSON.stringify(storedPasses)) await passesItem.setValue(passes);
 
+    // Pausas conscientes: las caducadas pasan a «¿lo hiciste?».
+    const pauses = currentPauses(storedPauses, now);
+    const endedPauses = (storedPauses?.active ?? []).filter(
+      (a) => !pauses.active.some((p) => p.domain === a.domain),
+    );
+    if (JSON.stringify(pauses) !== JSON.stringify(storedPauses)) await pausesItem.setValue(pauses);
+
     // Reglas de bloqueo (solo se tocan si cambian).
     const rules = buildRules(
       {
         policy,
         passes: passes.active.map((a) => a.domain),
+        pause: { sites: settings.pause.sites, open: pauses.active.map((a) => a.domain) },
         feedRedirects: activeRedirects(settings, state.active),
       },
       browser.runtime.getURL('/blocked.html'),
@@ -122,6 +141,11 @@ export default defineBackground(() => {
     // Al caducar un pase, recargamos las pestañas abiertas en esa web para
     // que vuelva a aparecer la página de foco.
     if (policy && expired.length > 0) await reloadTabs(expired.map((a) => a.domain));
+    // Igual al acabar una pausa: la pestaña vuelve a preguntar. Así funciona
+    // también en webs que no recargan al navegar (Instagram, X…).
+    const pauseSites = settings.pause.sites;
+    const relock = endedPauses.map((a) => a.domain).filter((d) => pauseSites.includes(d));
+    if (!policy && relock.length > 0) await reloadTabs(relock);
 
     const prevState = await blockingStateItem.getValue();
     if (JSON.stringify(prevState) !== JSON.stringify(state)) {
@@ -133,10 +157,9 @@ export default defineBackground(() => {
     } else {
       await browser.alarms.clear(SESSION_END_ALARM);
     }
-    if (passes.active.length > 0) {
-      await browser.alarms.create(PASS_END_ALARM, {
-        when: Math.min(...passes.active.map((a) => a.until)),
-      });
+    const untils = [...passes.active, ...pauses.active].map((a) => a.until);
+    if (untils.length > 0) {
+      await browser.alarms.create(PASS_END_ALARM, { when: Math.min(...untils) });
     } else {
       await browser.alarms.clear(PASS_END_ALARM);
     }
@@ -265,6 +288,42 @@ export default defineBackground(() => {
     return { ok: true };
   }
 
+  /** Abre una web con pausa consciente unos minutos, si no hay bloqueo y queda tiempo hoy. */
+  async function grantPause(url: string, minutes: number, intention: string): Promise<PauseResponse> {
+    const now = Date.now();
+    const raw = await sessionItem.getValue();
+    const session = raw ? normalizeSession(raw) : null;
+    const [{ profiles }, settings, stored] = await Promise.all([
+      activeProfiles(session, new Date(now)),
+      getSettings(),
+      pausesItem.getValue(),
+    ]);
+    if (effectivePolicy(profiles)) return { ok: false, reason: 'blocking' };
+    if (intention.trim().length < MIN_INTENTION) return { ok: false, reason: 'invalid' };
+    let host: string;
+    try {
+      host = new URL(url).hostname;
+    } catch {
+      return { ok: false, reason: 'invalid' };
+    }
+    const domain = pauseDomainFor(host, settings.pause.sites);
+    if (!domain) return { ok: false, reason: 'not-listed' };
+    const pauses = currentPauses(stored, now);
+    const left = pauseLeft(pauses, domain, settings.pause.dailyLimit);
+    if (!pauseOptions(left).includes(minutes)) {
+      return { ok: false, reason: left <= 0 ? 'limit' : 'invalid' };
+    }
+    await pausesItem.setValue(addPause(pauses, domain, minutes, intention, now));
+    await sync(); // la web ya está abierta cuando respondemos
+    return { ok: true };
+  }
+
+  /** Respuesta a «¿lo hiciste?»: se olvida la pregunta y su texto. */
+  async function answerPause(domain: string) {
+    const pauses = currentPauses(await pausesItem.getValue(), Date.now());
+    await pausesItem.setValue({ ...pauses, ended: pauses.ended.filter((e) => e.domain !== domain) });
+  }
+
   async function finish(session: FocusSession) {
     const settings = await getSettings();
     const t = makeT(resolveLang(settings.language));
@@ -344,6 +403,21 @@ export default defineBackground(() => {
     if (msg?.type === 'grant-pass' && typeof msg.url === 'string') {
       enqueue(() => grantPass(msg.url)).then(sendResponse, () => sendResponse({ ok: false, reason: 'inactive' }));
       return true; // respuesta asíncrona
+    }
+    if (
+      msg?.type === 'grant-pause' &&
+      typeof msg.url === 'string' &&
+      typeof msg.minutes === 'number' &&
+      typeof msg.intention === 'string'
+    ) {
+      enqueue(() => grantPause(msg.url, msg.minutes, msg.intention)).then(sendResponse, () =>
+        sendResponse({ ok: false, reason: 'invalid' }),
+      );
+      return true;
+    }
+    if (msg?.type === 'answer-pause' && typeof msg.domain === 'string') {
+      enqueue(() => answerPause(msg.domain)).then(() => sendResponse({ ok: true }));
+      return true;
     }
   });
   browser.contextMenus.onClicked.addListener((info, tab) => {

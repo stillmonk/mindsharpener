@@ -1,5 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import { blockingStateItem, historyItem, passesItem, sessionItem, type Settings } from '@/lib/storage';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  blockingStateItem,
+  historyItem,
+  passesItem,
+  pausesItem,
+  sessionItem,
+  type Settings,
+} from '@/lib/storage';
 import { formatMinutes, formatRemaining, normalizeSession, recordBlocked } from '@/lib/session';
 import { currentPasses, dayKey, type PassResponse } from '@/lib/policy';
 import { hostnameOf } from '@/lib/domains';
@@ -8,6 +15,9 @@ import { useNow, useSettings, useStorageItem, useT } from '@/lib/hooks';
 import type { Key, T } from '@/lib/i18n';
 import { FrictionGate, primaryPill } from '@/components/FrictionGate';
 import { Ring } from '@/components/Ring';
+import { Eyebrow } from '@/components/Eyebrow';
+import { pauseDomainFor } from '@/lib/pause';
+import { PauseView } from './Pause';
 
 const QUOTES: Key[] = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'];
 const isTopFrame = window.top === window;
@@ -18,6 +28,7 @@ export default function App() {
   const state = useStorageItem(blockingStateItem);
   const rawSession = useStorageItem(sessionItem);
   const history = useStorageItem(historyItem);
+  const pauses = useStorageItem(pausesItem);
   const now = useNow();
 
   // La regla de bloqueo añade la URL original tal cual tras el "#".
@@ -25,13 +36,22 @@ export default function App() {
   const host = hostnameOf(originalUrl);
   const quote = useMemo(() => QUOTES[Math.floor(Math.random() * QUOTES.length)]!, []);
 
-  // Contamos el intento una sola vez y solo para páginas completas (no iframes).
-  useEffect(() => {
-    if (!isTopFrame) return;
-    recordBlocked();
-  }, []);
+  const loaded = !!settings && !!state && rawSession !== undefined && pauses !== undefined;
+  // Shorts, Reels…: se bloquean aunque no haya sesión si así se eligió.
+  const feed = loaded ? redirectFor(originalUrl, settings, state.active) : null;
+  const blocked = loaded && ((state.active && (!state.until || state.until > now)) || feed !== null);
+  const pauseDomain = loaded && host ? pauseDomainFor(host, settings.pause.sites) : null;
 
-  if (!settings || !state || rawSession === undefined) return null;
+  // Contamos el intento una sola vez y solo para páginas completas (no iframes).
+  // En la pausa consciente no: ahí cuenta si te das la vuelta.
+  const recorded = useRef(false);
+  useEffect(() => {
+    if (!isTopFrame || !blocked || recorded.current) return;
+    recorded.current = true;
+    recordBlocked();
+  }, [blocked]);
+
+  if (!settings || !state || rawSession === undefined || pauses === undefined) return null;
 
   // Versión compacta si lo bloqueado es un iframe (p. ej. un vídeo incrustado).
   if (!isTopFrame) {
@@ -43,16 +63,32 @@ export default function App() {
   }
 
   const session = rawSession ? normalizeSession(rawSession) : null;
-  // Shorts, Reels…: se bloquean aunque no haya sesión si así se eligió.
-  const feed = redirectFor(originalUrl, settings, state.active);
   const shortsBlocked = feed !== null;
   const noun = feed?.option.redirect ? t(feed.option.redirect.noun) : '';
-  const blocked = (state.active && (!state.until || state.until > now)) || shortsBlocked;
 
   const closeTab = async () => {
     const tab = await browser.tabs.getCurrent();
     if (tab?.id !== undefined) await browser.tabs.remove(tab.id);
   };
+
+  if (!blocked && pauseDomain && host && originalUrl.startsWith('http')) {
+    return (
+      <PauseView
+        domain={pauseDomain}
+        host={host}
+        url={originalUrl}
+        settings={settings}
+        stored={pauses}
+        now={now}
+        onClose={closeTab}
+        onTurnBack={() => {
+          recordBlocked(); // te has dado la vuelta: una distracción evitada
+          closeTab();
+        }}
+        t={t}
+      />
+    );
+  }
 
   const btn = `${primaryPill} h-12 px-7 inline-flex items-center`;
 
@@ -129,19 +165,6 @@ export default function App() {
         )}
       </div>
     </main>
-  );
-}
-
-function Eyebrow({ color, children }: { color: 'edge' | 'calm'; children: React.ReactNode }) {
-  return (
-    <span
-      className={`flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] ${
-        color === 'edge' ? 'text-edge' : 'text-calm'
-      }`}
-    >
-      <span className={`size-1.5 rounded-full ${color === 'edge' ? 'bg-edge' : 'bg-calm'}`} />
-      {children}
-    </span>
   );
 }
 

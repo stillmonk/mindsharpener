@@ -70,10 +70,21 @@ export interface Settings {
   feeds: Record<Exclude<FeedSiteId, 'youtube'>, FeedSiteSettings>;
   /** Pases temporales para entrar en una web bloqueada. perDay = 0: desactivados. */
   pass: { minutes: number; perDay: number };
+  /** Pausa consciente fuera de las sesiones (ver lib/pause.ts). */
+  pause: PauseSettings;
   dailyGoalMinutes: number;
   /** Último perfil elegido en el popup. */
   lastProfileId: string;
   language: Lang;
+}
+
+export interface PauseSettings {
+  /** Webs que preguntan «¿a qué vienes?». Vacía = desactivada. */
+  sites: string[];
+  /** Segundos de espera antes de poder entrar. */
+  waitSeconds: number;
+  /** Minutos al día por web, sumando las pausas. 0 = sin límite. */
+  dailyLimit: number;
 }
 
 /** Estado calculado por el background: ¿está el bloqueo activo ahora y por qué? */
@@ -97,6 +108,19 @@ export interface Passes {
   day: string; // YYYY-MM-DD (local)
   used: number;
   active: { domain: string; until: number }[];
+}
+
+/**
+ * Pausas del día. El texto de «¿a qué vienes?» solo vive aquí mientras dura la
+ * pausa y la pregunta posterior; luego se borra.
+ */
+export interface Pauses {
+  day: string; // YYYY-MM-DD (local)
+  /** Minutos concedidos hoy por dominio. */
+  used: Record<string, number>;
+  active: { domain: string; until: number; intention: string }[];
+  /** Pausas recién terminadas, para preguntar «¿lo hiciste?». */
+  ended: { domain: string; at: number; intention: string }[];
 }
 
 export interface Stats {
@@ -136,6 +160,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   feeds: DEFAULT_FEEDS,
   pass: { minutes: 5, perDay: 2 },
+  pause: { sites: [], waitSeconds: 5, dailyLimit: 0 },
   dailyGoalMinutes: 120,
   lastProfileId: DEFAULT_PROFILE_ID,
   language: 'auto',
@@ -208,6 +233,10 @@ export const passesItem = storage.defineItem<Passes>('local:passes', {
   fallback: { day: '', used: 0, active: [] },
 });
 
+export const pausesItem = storage.defineItem<Pauses>('local:pauses', {
+  fallback: { day: '', used: {}, active: [], ended: [] },
+});
+
 /** Rellena con valores por defecto los ajustes que falten (p. ej. tras una actualización). */
 export function withDefaults(s: Partial<Settings> | null | undefined): Settings {
   return {
@@ -215,6 +244,14 @@ export function withDefaults(s: Partial<Settings> | null | undefined): Settings 
     ...s,
     pomodoro: { ...DEFAULT_SETTINGS.pomodoro, ...s?.pomodoro },
     pass: { ...DEFAULT_SETTINGS.pass, ...s?.pass },
+    pause: {
+      ...DEFAULT_SETTINGS.pause,
+      ...s?.pause,
+      // Viene también de copias importadas: solo textos.
+      sites: Array.isArray(s?.pause?.sites)
+        ? s.pause.sites.filter((d): d is string => typeof d === 'string')
+        : DEFAULT_SETTINGS.pause.sites,
+    },
     youtube: { ...DEFAULT_SETTINGS.youtube, ...s?.youtube },
     feeds: Object.fromEntries(
       Object.entries(DEFAULT_SETTINGS.feeds).map(([id, d]) => [

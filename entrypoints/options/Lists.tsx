@@ -220,7 +220,7 @@ export function ProfilesSection({
 /** Webs que se ven con la lista plegada. */
 const LIST_PREVIEW = 6;
 
-function DomainList({
+export function DomainList({
   title,
   domains,
   presets,

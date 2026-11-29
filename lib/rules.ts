@@ -17,6 +17,8 @@ export interface RuleInput {
   policy: Policy | null;
   /** Dominios con un pase temporal en vigor. */
   passes: string[];
+  /** Pausa consciente: webs que preguntan antes de entrar y las que tienen una pausa abierta. */
+  pause: { sites: string[]; open: string[] };
   /** URLs de vídeos cortos (Shorts, Reels…) a bloquear; ver activeRedirects() en feeds.ts. */
   feedRedirects: string[];
 }
@@ -27,7 +29,7 @@ export interface RuleInput {
  *
  * Prioridades (gana la más alta):
  * 1 = bloquear todo (lista blanca)   2 = webs permitidas
- * 3 = webs de lista negra            4 = pases temporales
+ * 3 = webs de lista negra y con pausa 4 = pases temporales y pausas abiertas
  * 5 = Shorts, Reels… (ni la lista blanca ni un pase los desbloquean)
  */
 export function buildRules(input: RuleInput, blockedPageUrl: string): Rule[] {
@@ -59,6 +61,26 @@ export function buildRules(input: RuleInput, blockedPageUrl: string): Rule[] {
       action: redirect,
       condition: { regexFilter: domainRegex(domain), resourceTypes: ['main_frame', 'sub_frame'] },
     } as Omit<Rule, 'id'>);
+  }
+
+  // Fuera de las sesiones y horarios, las webs con pausa pasan por la página
+  // de foco salvo mientras dura la pausa. Solo la página principal: un vídeo
+  // incrustado en otra web no pregunta nada.
+  if (!policy) {
+    for (const domain of input.pause.sites) {
+      rules.push({
+        priority: 3,
+        action: redirect,
+        condition: { regexFilter: domainRegex(domain), resourceTypes: ['main_frame'] },
+      } as Omit<Rule, 'id'>);
+    }
+    if (input.pause.sites.length > 0 && input.pause.open.length > 0) {
+      rules.push({
+        priority: 4,
+        action: { type: 'allow' },
+        condition: { requestDomains: input.pause.open, resourceTypes: ['main_frame'] },
+      } as Omit<Rule, 'id'>);
+    }
   }
 
   if (policy && input.passes.length > 0) {

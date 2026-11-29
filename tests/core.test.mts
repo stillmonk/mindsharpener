@@ -10,6 +10,15 @@ import {
   redirectUrlRegex,
 } from '../lib/feeds.ts';
 import { normalizeDomain } from '../lib/domains.ts';
+import {
+  CHECK_WINDOW_MS,
+  currentPauses,
+  emptyPauses,
+  grantPause,
+  pauseDomainFor,
+  pauseLeft,
+  pauseOptions,
+} from '../lib/pause.ts';
 import { ALLOW_CATEGORIES, BLOCK_CATEGORIES, missingDomains } from '../lib/categories.ts';
 import { domainToBlock, menuItems, parseMenuId } from '../lib/menus.ts';
 import { isScheduleActive, scheduleEnd } from '../lib/schedule.ts';
@@ -56,25 +65,66 @@ check('canal "shortsfan"', sr.test('https://www.youtube.com/shortsfan'), false);
 const bl = (blocklist: string[]) => ({ id: 'b', name: 'b', mode: 'blocklist' as const, blocklist, allowlist: [] });
 const al = (allowlist: string[]) => ({ id: 'a', name: 'a', mode: 'allowlist' as const, blocklist: [], allowlist });
 const SHORTS = [redirectUrlRegex(feedSite('youtube'), feedSite('youtube').options[0]!)];
-const none = { passes: [], feedRedirects: [] };
+const NOPAUSE = { sites: [] as string[], open: [] as string[] };
+const none = { passes: [], feedRedirects: [], pause: NOPAUSE };
 check('inactivo = 0 reglas', buildRules({ ...none, policy: effectivePolicy([]) }, 'x').length, 0);
 check('lista negra = 2 reglas', buildRules({ ...none, policy: effectivePolicy([bl(['a.com', 'b.com'])]) }, 'x').length, 2);
-const allow = buildRules({ policy: effectivePolicy([al(['work.com'])]), passes: [], feedRedirects: SHORTS }, 'x');
+const allow = buildRules({ policy: effectivePolicy([al(['work.com'])]), passes: [], feedRedirects: SHORTS, pause: NOPAUSE }, 'x');
 check('lista blanca: prioridades', allow.map((r) => [r.action.type, r.priority]), [
   ['redirect', 1],
   ['allow', 2],
   ['redirect', 5],
 ]);
 check('ids únicos', new Set(allow.map((r) => r.id)).size, allow.length);
-check('solo shorts fuera del foco', buildRules({ policy: null, passes: [], feedRedirects: SHORTS }, 'x').length, 1);
-const withPass = buildRules({ policy: effectivePolicy([bl(['a.com'])]), passes: ['a.com'], feedRedirects: SHORTS }, 'x');
+check('solo shorts fuera del foco', buildRules({ policy: null, passes: [], feedRedirects: SHORTS, pause: NOPAUSE }, 'x').length, 1);
+const withPass = buildRules({ policy: effectivePolicy([bl(['a.com'])]), passes: ['a.com'], feedRedirects: SHORTS, pause: NOPAUSE }, 'x');
 check('pase gana al bloqueo, no a Shorts', withPass.map((r) => [r.action.type, r.priority]), [
   ['redirect', 3],
   ['allow', 4],
   ['redirect', 5],
 ]);
-check('pase sin bloqueo = ignorado', buildRules({ policy: null, passes: ['a.com'], feedRedirects: [] }, 'x').length, 0);
+check('pase sin bloqueo = ignorado', buildRules({ policy: null, passes: ['a.com'], feedRedirects: [], pause: NOPAUSE }, 'x').length, 0);
 check('redirección conserva la URL', (allow[0]!.action.redirect as any).regexSubstitution, 'x#\\0');
+
+// Pausa consciente: reglas
+const PAUSE = { sites: ['ig.com', 'x.com'], open: ['x.com'] };
+const pauseRules = buildRules({ policy: null, passes: [], feedRedirects: [], pause: PAUSE }, 'x');
+check('pausa: redirige y abre la pausa', pauseRules.map((r) => [r.action.type, r.priority]), [
+  ['redirect', 3],
+  ['redirect', 3],
+  ['allow', 4],
+]);
+check('pausa: solo página principal', pauseRules[0]!.condition.resourceTypes, ['main_frame']);
+check(
+  'pausa: con bloqueo activo manda el bloqueo',
+  buildRules({ policy: effectivePolicy([bl(['a.com'])]), passes: [], feedRedirects: [], pause: PAUSE }, 'x').length,
+  1,
+);
+check('pausa: lista vacía = 0 reglas', buildRules({ ...none, policy: null, pause: { sites: [], open: ['x.com'] } }, 'x').length, 0);
+
+// Pausa consciente: lógica
+check('pausa: dominio de la lista', pauseDomainFor('m.instagram.com', ['instagram.com']), 'instagram.com');
+check('pausa: fuera de la lista', pauseDomainFor('notinstagram.com', ['instagram.com']), null);
+check('pausa: opciones sin límite', pauseOptions(Infinity), [1, 5, 15]);
+check('pausa: quedan 3 min', pauseOptions(3), [1, 3]);
+check('pausa: quedan 5 min', pauseOptions(5), [1, 5]);
+check('pausa: límite agotado', pauseOptions(0), []);
+{
+  const t0 = new Date(2026, 10, 28, 10, 0).getTime();
+  let p = currentPauses(emptyPauses(), t0);
+  p = grantPause(p, 'x.com', 5, '  mirar un mensaje ', t0);
+  check('pausa: suma minutos', p.used, { 'x.com': 5 });
+  check('pausa: guarda la intención', p.active[0]!.intention, 'mirar un mensaje');
+  check('pausa: límite 15 → quedan 10', pauseLeft(p, 'x.com', 15), 10);
+  check('pausa: sin límite', pauseLeft(p, 'x.com', 0), Infinity);
+  const after = currentPauses(p, t0 + 6 * 60_000);
+  check('pausa caducada → pregunta', [after.active.length, after.ended.map((e) => e.domain)], [0, ['x.com']]);
+  check('pausa: la pregunta caduca', currentPauses(after, t0 + 5 * 60_000 + CHECK_WINDOW_MS + 1).ended.length, 0);
+  const again = grantPause(after, 'x.com', 1, 'otra cosa', t0 + 7 * 60_000);
+  check('pausa nueva borra la pregunta', [again.ended.length, again.used['x.com']], [0, 6]);
+  const tomorrow = currentPauses(again, new Date(2026, 10, 29, 9, 0).getTime());
+  check('pausa: nuevo día reinicia minutos', tomorrow.used, {});
+}
 
 // Perfiles combinados: gana lo más estricto
 check('dos listas negras se suman', effectivePolicy([bl(['a.com']), bl(['b.com', 'a.com'])]), {
