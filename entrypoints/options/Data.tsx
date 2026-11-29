@@ -146,7 +146,13 @@ export function Backup({ locked, t }: { locked: boolean; t: T }) {
         await historyItem.setValue(merged);
       }
       if (data.settings && typeof data.settings === 'object') {
-        await settingsItem.setValue(withDefaults(data.settings));
+        const pause = data.settings.pause;
+        await settingsItem.setValue(
+          withDefaults({
+            ...data.settings,
+            ...(pause && typeof pause === 'object' && { pause: { ...pause, sites: domainsFrom(pause.sites) } }),
+          }),
+        );
       }
       setMessage(t('imported'));
     } catch {

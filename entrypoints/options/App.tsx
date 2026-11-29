@@ -21,6 +21,7 @@ import {
   FeedPrefs,
 } from './Preferences';
 import { Backup } from './Data';
+import { PausePrefs } from './Pause';
 import { ProgressPanel } from './Progress';
 import { Notice, Section } from './ui';
 
@@ -28,6 +29,7 @@ const NAV: { id: string; label: Key }[] = [
   { id: 'progress', label: 'navProgress' },
   { id: 'profiles', label: 'navProfiles' },
   { id: 'schedules', label: 'navSchedules' },
+  { id: 'pause', label: 'navPause' },
   { id: 'feeds', label: 'navFeeds' },
   { id: 'sessions', label: 'navSessions' },
   { id: 'general', label: 'navGeneral' },
@@ -158,6 +160,7 @@ export default function App() {
           />
           <ProfilesSection profiles={profiles} schedules={schedules} activeIds={activeIds} t={t} />
           <Schedules schedules={schedules} profiles={profiles} locked={locked} t={t} />
+          <PausePrefs settings={settings} locked={locked} t={t} />
           <FeedPrefs settings={settings} profiles={profiles} locked={locked} t={t} />
 
           <Section id="sessions" title={t('navSessions')}>
