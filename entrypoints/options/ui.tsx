@@ -43,9 +43,9 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="flex flex-col gap-5 scroll-mt-8">
+    <section id={id} className="flex flex-col gap-5 ">
       <div className="flex flex-col gap-1.5">
-        <h2 className="font-display font-light text-[38px] leading-tight">{title}</h2>
+        <h2 className="font-display text-[42px] leading-tight">{title}</h2>
         {desc && <p className="text-soft max-w-prose">{desc}</p>}
       </div>
       {children}
@@ -165,7 +165,7 @@ export function Select<V extends string | number>({
 }
 
 export const selectClass =
-  'h-10 rounded-full bg-deep border border-white/12 px-3.5 text-[15px] text-paper outline-none hover:border-white/30 focus:border-paper/70 disabled:opacity-50 [color-scheme:dark] tabular transition-colors';
+  'select h-10 rounded-full bg-deep border border-white/12 pl-4 text-[15px] text-paper outline-none hover:border-white/30 focus:border-paper/70 disabled:opacity-50 [color-scheme:dark] tabular transition-colors';
 
 /** Tarjeta con separadores para filas de Toggle/Select. */
 export function Group({ children }: { children: ReactNode }) {

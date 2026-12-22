@@ -5,15 +5,16 @@
 //    brave.exe --headless=new --remote-debugging-port=9333 --user-data-dir=<carpeta-temporal>
 //      --load-extension=<ruta>/.output/chrome-mv3 --disable-extensions-except=<ruta>/.output/chrome-mv3
 //      --allow-file-access-from-files about:blank
-// 3. node scripts/store-shots.mjs store/screenshots <carpeta-temporal-para-intermedios>
+// 3. node scripts/store-shots.mjs store/screenshots <carpeta-temporal-para-intermedios> [es|en]
 //
 // Usa datos de ejemplo: borra el almacenamiento de la extensión de ESE navegador.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const [, , OUT, TMP] = process.argv;
-const ver = await (await fetch('http://127.0.0.1:9333/json/version')).json();
+const [, , OUT, TMP, ONLY] = process.argv;
+const PORT = process.env.PORT ?? 9333;
+const ver = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json();
 const ws = new WebSocket(ver.webSocketDebuggerUrl);
 let id = 0;
 const pend = new Map();
@@ -27,7 +28,7 @@ const send = (method, params = {}, sessionId) =>
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const font = (family, slug, weight) =>
   `@font-face{font-family:'${family}';font-weight:${weight};src:url('${pathToFileURL(path.resolve(`node_modules/@fontsource-variable/${slug}/files/${slug}-latin-wght-normal.woff2`)).href}') format('woff2-variations')}`;
-const FONT_CSS = font('Rokkitt', 'rokkitt', '100 900') + font('Source Sans 3', 'source-sans-3', '200 900');
+const FONT_CSS = font('Kreon', 'kreon', '300 700') + font('Source Sans 3', 'source-sans-3', '200 900');
 const ICON = pathToFileURL(path.resolve('store/icon.svg')).href;
 const evalIn = async (sid, expr) => {
   const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }, sid);
@@ -58,9 +59,15 @@ const shot = async (file, clip) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, Buffer.from(r.result.data, 'base64'));
 };
-const rectOf = (sel, index = 0, pad = 0) =>
-  evalIn(P, `(() => { const r = document.querySelectorAll(${JSON.stringify(sel)})[${index}].getBoundingClientRect();
-    return { x: r.x - ${pad}, y: r.y + scrollY - ${pad}, width: r.width + ${pad * 2}, height: r.height + ${pad * 2} }; })()`);
+// Solo la sección abierta de Ajustes: se esconde el índice y la ventana se ajusta a su alto.
+// (Recortar a doble resolución falla en algunas versiones de Chromium.)
+const shotSection = async (file) => {
+  await evalIn(P, `(() => { const s = document.createElement('style'); s.textContent = 'aside, main > p { display: none !important } main { padding: 28px !important } .max-w-5xl { display: block !important; padding: 0 !important }'; document.head.append(s); })()`);
+  await sleep(300);
+  await viewport(720, Math.ceil(await evalIn(P, `document.querySelector('main').getBoundingClientRect().height`)), 2);
+  await sleep(500);
+  await shot(file);
+};
 
 const TEXT = {
   es: {
@@ -105,8 +112,8 @@ function compose(file, [title, sub], imgPath, imgWidth) {
     html,body{margin:0;width:1280px;height:800px;background:radial-gradient(75% 90% at 72% 50%,#22574a,#13382d 50%,#0a2018);color:#eef4f1;font-family:'Source Sans 3',sans-serif;overflow:hidden}
     .wrap{display:flex;align-items:center;gap:64px;height:100%;padding:0 80px;box-sizing:border-box}
     .text{flex:1;min-width:0}
-    .brand{display:flex;align-items:center;gap:12px;font:400 26px Rokkitt;margin-bottom:36px}.brand img{width:40px}
-    h1{font:300 58px/1.05 Rokkitt;margin:0 0 20px;text-wrap:balance}
+    .brand{display:flex;align-items:center;gap:12px;font:400 26px Kreon;margin-bottom:36px}.brand img{width:40px}
+    h1{font:400 56px/1.06 Kreon;margin:0 0 20px;text-wrap:balance}
     p{font-size:23px;line-height:1.45;color:#b4cbc1;margin:0}
     .shot{flex:none;width:${imgWidth}px;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)}
     .shot img{display:block;width:100%}
@@ -115,7 +122,7 @@ function compose(file, [title, sub], imgPath, imgWidth) {
   fs.writeFileSync(file, html);
 }
 
-for (const lang of ['es', 'en']) {
+for (const lang of ONLY ? [ONLY] : ['es', 'en']) {
   const T = TEXT[lang];
   const dir = path.join(OUT, lang);
   const now = Date.now();
@@ -165,19 +172,20 @@ for (const lang of ['es', 'en']) {
 
   // 4 y 5. Ajustes: progreso y perfiles.
   await evalIn(S, `chrome.storage.local.set({ session: ${JSON.stringify({ kind: 'focus', startedAt: now - 30 * 60000, endsAt: now + 20 * 60000, task: T.task, cycle: 1, focusMinutes: 50, profileId: 'general' })} })`);
-  await viewport(760, 2600, 2);
-  await go(`chrome-extension://${extId}/options.html`, 1000);
-  await waitFor(`document.querySelectorAll('section')[1]?.querySelectorAll('button[aria-pressed]').length >= 3`);
-  await sleep(600);
+  await viewport(720, 700, 2);
+  await go(`chrome-extension://${extId}/options.html#progress`, 1000);
+  await waitFor(`document.querySelector('section svg')`);
+  await sleep(1500); // los lápices crecen al abrir
   const progressRaw = path.join(TMP, `${lang}-progress.png`);
-  const prog = await rectOf('section', 0, 20);
-  await shot(progressRaw, { ...prog, height: Math.min(prog.height, prog.width * 1.085) });
+  await shotSection(progressRaw);
   // Perfil «Estudio» (lista blanca) seleccionado.
-  await evalIn(P, `[...document.querySelectorAll('section')[1].querySelectorAll('button[aria-pressed]')][1].click()`);
+  await go('about:blank', 100);
+  await go(`chrome-extension://${extId}/options.html#profiles`, 1000);
+  await waitFor(`document.querySelectorAll('section button[aria-pressed]').length >= 3`);
+  await evalIn(P, `document.querySelectorAll('section button[aria-pressed]')[1].click()`);
   await sleep(400);
   const profilesRaw = path.join(TMP, `${lang}-profiles.png`);
-  const pr = await rectOf('section', 1, 20);
-  await shot(profilesRaw, { ...pr, height: Math.min(pr.height, pr.width * 1.18) });
+  await shotSection(profilesRaw);
 
   // Composiciones 1280x800.
   await viewport(1280, 800, 1);
@@ -198,7 +206,7 @@ for (const lang of ['es', 'en']) {
     ${FONT_CSS}
     html,body{margin:0;width:440px;height:280px;background:radial-gradient(90% 100% at 50% 40%,#22574a,#13382d 55%,#0a2018);color:#eef4f1;font-family:'Source Sans 3',sans-serif;overflow:hidden}
     .w{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px}
-    img{width:84px}.b{font:400 38px/1 Rokkitt}
+    img{width:84px}.b{font:400 40px/1 Kreon}
     p{margin:0;font-size:21px;line-height:1.35;color:#b4cbc1}
   </style><div class="w"><img src="${ICON}"><div class="b">MindSharpener</div><p>${T.tile[0]}<br>${T.tile[1]}</p></div>`);
   await viewport(440, 280, 1);

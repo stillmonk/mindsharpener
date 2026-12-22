@@ -4,7 +4,7 @@ import { resolveProfile } from '@/lib/profiles';
 import { isScheduleActive, toMinutes } from '@/lib/schedule';
 import type { T } from '@/lib/i18n';
 import { useNow } from '@/lib/hooks';
-import { Section, Switch, card, dangerBtn, inputClass, pill, primaryBtn, selectClass } from './ui';
+import { Section, Switch, card, dangerBtn, ghostBtn, inputClass, pill, primaryBtn, selectClass } from './ui';
 
 /** Lunes primero en la interfaz; los valores siguen Date.getDay(). */
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -23,13 +23,13 @@ export function Schedules({
   const showProfiles = profiles.length > 1;
   const now = useNow(30_000);
   const dayNames = t('days').split(',');
+  // Sin horarios, el formulario está a la vista; después, detrás de un botón.
+  const [adding, setAdding] = useState(false);
   const save = (next: Schedule[]) => schedulesItem.setValue(next);
 
   return (
     <Section id="schedules" title={t('schedulesTitle')} desc={t('schedulesDesc')}>
-      {schedules.length === 0 ? (
-        <p className={`${card} px-5 py-6 text-soft text-center`}>{t('noSchedules')}</p>
-      ) : (
+      {schedules.length > 0 && (
         <ul className={`${card} divide-y divide-white/[0.06] overflow-hidden`}>
           {schedules.map((s) => {
             const active = isScheduleActive(s, new Date(now));
@@ -76,12 +76,22 @@ export function Schedules({
         </ul>
       )}
 
-      <NewSchedule
-        dayNames={dayNames}
-        profiles={profiles}
-        onAdd={(s) => save([...schedules, s])}
-        t={t}
-      />
+      {adding || schedules.length === 0 ? (
+        <NewSchedule
+          dayNames={dayNames}
+          profiles={profiles}
+          onAdd={(s) => {
+            save([...schedules, s]);
+            setAdding(false);
+          }}
+          onCancel={schedules.length > 0 ? () => setAdding(false) : undefined}
+          t={t}
+        />
+      ) : (
+        <button onClick={() => setAdding(true)} className={`${ghostBtn} self-start`}>
+          {t('addSchedule')}
+        </button>
+      )}
     </Section>
   );
 }
@@ -90,11 +100,13 @@ function NewSchedule({
   dayNames,
   profiles,
   onAdd,
+  onCancel,
   t,
 }: {
   dayNames: string[];
   profiles: Profile[];
   onAdd: (s: Schedule) => void;
+  onCancel?: () => void;
   t: T;
 }) {
   const [profileId, setProfileId] = useState<string>();
@@ -109,7 +121,7 @@ function NewSchedule({
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-[18px] border border-dashed border-white/20 p-5"
+      className="flex flex-col gap-5 rounded-[18px] bg-white/[0.045] p-5"
       onSubmit={(e) => {
         e.preventDefault();
         if (days.length === 0 || !start || !end || start === end) {
@@ -132,7 +144,8 @@ function NewSchedule({
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder={`${t('scheduleName')}: ${t('scheduleNamePlaceholder')}`}
+        placeholder={t('scheduleName')}
+        aria-label={t('scheduleName')}
         maxLength={40}
         className={inputClass}
       />
@@ -184,7 +197,14 @@ function NewSchedule({
             </select>
           </label>
         )}
-        <button className={`${primaryBtn} ml-auto`}>{t('addSchedule')}</button>
+        <div className="flex gap-2 ml-auto">
+          {onCancel && (
+            <button type="button" onClick={onCancel} className={ghostBtn}>
+              {t('cancel')}
+            </button>
+          )}
+          <button className={primaryBtn}>{t('addSchedule')}</button>
+        </div>
       </div>
       {error && <p className="text-sm text-red-300">{error}</p>}
     </form>

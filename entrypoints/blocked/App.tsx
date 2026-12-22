@@ -101,13 +101,10 @@ export default function App() {
   if (!blocked) {
     return (
       <Page>
-        <div>
-          <h1 className={titleClass}>{t('bDone')}</h1>
-          <p className="text-xl text-soft mt-2">{t('bDoneDesc')}</p>
-        </div>
+        <h1 className={titleClass}>{t('bDone')}</h1>
         {/* La viruta entera: el anillo se ha cerrado. */}
         <FocusDial {...dial} progress={1}>
-          <span className={`font-display font-light ${small ? 'text-[32px]' : 'text-[38px]'}`}>{t('bGoodJob')}</span>
+          <span className={`font-display ${small ? 'text-[32px]' : 'text-[38px]'}`}>{t('bGoodJob')}</span>
         </FocusDial>
         {originalUrl.startsWith('http') && (
           <a href={originalUrl} className={btn}>
@@ -152,7 +149,7 @@ export default function App() {
         >
           <Digits
             value={clock}
-            className={`font-extralight ${clock.length > 5 ? (small ? 'text-5xl' : 'text-[58px]') : small ? 'text-[66px]' : 'text-[78px]'}`}
+            className={`font-light ${clock.length > 5 ? (small ? 'text-5xl' : 'text-[58px]') : small ? 'text-[66px]' : 'text-[78px]'}`}
           />
           <span className="text-soft mt-1">
             {total > 0 ? t('remainingLabel') : t('untilTime', { time: formatClock(until, lang) })}

@@ -22,7 +22,7 @@ import {
 } from '@/lib/session';
 import { loadProfiles, profileBlocksSomething, resolveProfile } from '@/lib/profiles';
 import { dayKey, streak } from '@/lib/policy';
-import { useNow, useSettings, useStorageItem, useT } from '@/lib/hooks';
+import { useEased, useNow, useSettings, useStorageItem, useT } from '@/lib/hooks';
 import type { ResolvedLang, T } from '@/lib/i18n';
 import { FrictionGate, ghostBtn, primaryPill } from '@/components/FrictionGate';
 import { Digits, FocusDial } from '@/components/FocusDial';
@@ -130,7 +130,7 @@ export default function App({ panel = false }: { panel?: boolean }) {
             <DayOverview day={day} notice={scheduled} t={t} />
             <StartForm profiles={profiles} selected={shownProfile} onSelect={setPickedId} t={t} />
             <footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] text-soft">
-              <span>{shownProfile ? profileSummary(shownProfile, t) : ''}</span>
+              <span>{shownProfile ? willBlock(shownProfile, t) : ''}</span>
               <ShortcutHint t={t} />
             </footer>
           </>
@@ -147,6 +147,12 @@ function todayStats(history: Record<string, DayStats>, now: number): DayStats {
 function profileSummary(p: Profile, t: T): string {
   if (p.mode === 'allowlist') return t('footerAllow', { n: p.allowlist.length });
   return p.blocklist.length === 1 ? t('footerSitesOne') : t('footerSites', { n: p.blocklist.length });
+}
+
+/** Lo mismo, antes de empezar. */
+function willBlock(p: Profile, t: T): string {
+  if (p.mode === 'allowlist') return profileSummary(p, t);
+  return p.blocklist.length === 1 ? t('willBlockOne') : t('willBlock', { n: p.blocklist.length });
 }
 
 /** Cabecera: qué pasa ahora y un dato corto debajo. */
@@ -228,7 +234,7 @@ function DayOverview({ day, notice, t }: { day: Day; notice?: string; t: T }) {
         aria-label={t('dailyGoal')}
       >
         <FocusDial r={73} width={12} progress={goal > 0 ? minutes / goal : 0} waves={waveCount(goal)}>
-          <span className="font-display font-light text-[26px] leading-tight">{formatMinutes(minutes)}</span>
+          <span className="font-display text-[26px] leading-tight">{formatMinutes(minutes)}</span>
           {goal > 0 && (
             <span className="text-sm text-soft">{t('ofGoalToday', { goal: formatMinutes(goal) })}</span>
           )}
@@ -261,6 +267,9 @@ function StartForm({
   const valid = Number.isFinite(effective) && effective >= 1 && effective <= 600;
   const canStart = profileBlocksSomething(selected);
 
+  const wanted = 56 + (INNER - 56) * Math.min(1, (valid ? effective : 0) / 90);
+  const pencilLength = useEased(wanted, { from: wanted, ms: 350, jump: 1 });
+
   const segment = (active: boolean) =>
     `h-10 rounded-full text-[15px] transition-colors ${
       active ? 'bg-white/12 text-paper font-semibold' : 'text-soft hover:text-paper'
@@ -283,7 +292,7 @@ function StartForm({
         placeholder={t('whatWorkOn')}
         aria-label={t('whatWorkOn')}
         maxLength={80}
-        className="bg-transparent border-b border-soft/50 focus:border-paper py-1 text-center font-display font-light text-[23px] leading-tight outline-none transition-colors"
+        className="bg-transparent border-b border-soft/50 focus:border-paper py-1 text-center font-display text-[23px] leading-tight outline-none transition-colors"
       />
 
       {profiles.length > 1 && (
@@ -307,7 +316,7 @@ function StartForm({
       )}
 
       {/* Cuanto más larga la sesión, más largo el lápiz. */}
-      <Pencil length={56 + (INNER - 56) * Math.min(1, (valid ? effective : 0) / 90)} height={18} />
+      <Pencil length={pencilLength} height={18} />
 
       <div role="group" aria-label={t('duration')} className="grid grid-cols-4 gap-1 -mt-1">
         {DURATIONS.map((d) => (
@@ -416,13 +425,13 @@ function FocusView({
 
 function Countdown({ remaining }: { remaining: number }) {
   const value = formatRemaining(remaining);
-  return <Digits value={value} className={`font-extralight ${value.length > 5 ? 'text-[38px]' : 'text-[52px]'}`} />;
+  return <Digits value={value} className={`font-light ${value.length > 5 ? 'text-[38px]' : 'text-[52px]'}`} />;
 }
 
 function Figure({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col min-w-0">
-      <span className="font-display font-light text-2xl leading-tight">{value}</span>
+      <span className="font-display text-2xl leading-tight">{value}</span>
       <span className="text-sm text-soft">{label}</span>
     </div>
   );

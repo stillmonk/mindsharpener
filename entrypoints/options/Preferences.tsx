@@ -142,7 +142,7 @@ export function FrictionPrefs({
   const current = FRICTIONS.indexOf(settings.friction);
 
   return (
-    <SubSection title={t('frictionTitle')} desc={t('frictionDesc')}>
+    <SubSection title={t('frictionTitle')}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {FRICTIONS.map((f: Friction, i) => {
           const selected = settings.friction === f;
@@ -180,20 +180,18 @@ export function FrictionPrefs({
 
 export function LanguagePrefs({ settings, t }: { settings: Settings; t: T }) {
   return (
-    <SubSection title={t('languageTitle')}>
-      <Group>
-        <Select<Lang>
-          label={t('languageTitle')}
-          value={settings.language}
-          options={[
-            { value: 'auto', label: t('langAuto') },
-            { value: 'es', label: 'Español' },
-            { value: 'en', label: 'English' },
-          ]}
-          onChange={(v) => updateSettings({ language: v })}
-        />
-      </Group>
-    </SubSection>
+    <Group>
+      <Select<Lang>
+        label={t('languageTitle')}
+        value={settings.language}
+        options={[
+          { value: 'auto', label: t('langAuto') },
+          { value: 'es', label: 'Español' },
+          { value: 'en', label: 'English' },
+        ]}
+        onChange={(v) => updateSettings({ language: v })}
+      />
+    </Group>
   );
 }
 

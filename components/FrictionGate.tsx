@@ -70,7 +70,7 @@ export function FrictionGate({
           autoComplete="off"
           spellCheck={false}
           aria-label={phrase}
-          className="bg-transparent border-b border-soft/50 focus:border-paper py-1.5 text-center font-display font-light text-xl outline-none transition-colors"
+          className="bg-transparent border-b border-soft/50 focus:border-paper py-1.5 text-center font-display text-xl outline-none transition-colors"
         />
       </div>
     );

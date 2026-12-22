@@ -51,7 +51,6 @@ export function PausePrefs({ settings, locked, t }: { settings: Settings; locked
               onChange={(v) => set({ dailyLimit: v })}
             />
           </Group>
-          <p className="text-sm text-soft max-w-prose">{t('pauseSessionNote')}</p>
         </>
       )}
     </Section>

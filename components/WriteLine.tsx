@@ -5,7 +5,7 @@ const HEIGHT = 16;
 const LENGTH = 118;
 /** Hueco a cada lado del texto para el lápiz inclinado. */
 const SIDE = 70;
-const lettering = 'font-display font-light text-[23px] sm:text-[31px] leading-tight';
+const lettering = 'font-display text-[23px] sm:text-[31px] leading-tight';
 
 /** Lápiz inclinado, con la punta en el origen de su contenedor. */
 function WritingPencil() {
@@ -78,7 +78,7 @@ export function WrittenLine({ text }: { text: string }) {
   return (
     <p
       className={`w-full border-b border-soft/50 py-1.5 text-center [overflow-wrap:anywhere] ${
-        long ? 'font-display font-light text-2xl leading-snug' : lettering
+        long ? 'font-display text-2xl leading-snug' : lettering
       }`}
     >
       {text}

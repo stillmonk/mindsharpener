@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useEased } from '@/lib/hooks';
 import { shavingPaths, wornLength, type ShavingOptions } from '@/lib/pencil';
 import { PencilShape } from './Pencil';
 
@@ -37,7 +38,8 @@ export function FocusDial({
 }) {
   const size = 2 * r + width;
   const c = size / 2;
-  const p = Math.min(1, Math.max(0, progress));
+  // Al abrir, el lápiz se afila desde entero hasta donde toca.
+  const p = useEased(Math.min(1, Math.max(0, progress)));
   const length = pencil ? wornLength(pencil.room, pencil.height * 2.2, p) : 0;
   const around = 2 * Math.PI * r;
   return (
@@ -82,7 +84,7 @@ export function Digits({ value, className = '' }: { value: string; className?: s
   return (
     <span className={`font-display leading-none whitespace-nowrap ${className}`} role="timer" aria-label={value}>
       {[...value].map((ch, i) => (
-        <span key={i} aria-hidden="true" className={`inline-block text-center ${ch === ':' ? 'w-[0.26em]' : 'w-[0.53em]'}`}>
+        <span key={i} aria-hidden="true" className={`inline-block text-center ${ch === ':' ? 'w-[0.25em]' : 'w-[0.515em]'}`}>
           {ch}
         </span>
       ))}

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { updateSettings, type DayStats, type FocusSession, type Settings, type Stats } from '@/lib/storage';
 import { focusToday, formatMinutes } from '@/lib/session';
 import { lastDays, streak } from '@/lib/policy';
-import { useNow } from '@/lib/hooks';
+import { useEased, useNow } from '@/lib/hooks';
 import type { ResolvedLang, T } from '@/lib/i18n';
 import { Shaving } from '@/components/FocusDial';
-import { PencilShape } from '@/components/Pencil';
+import { Pencil, PencilShape } from '@/components/Pencil';
 import { barThickness } from '@/lib/pencil';
 import { dayInsight } from '@/lib/insight';
 import { Section, selectClass } from './ui';
@@ -50,19 +50,14 @@ export function ProgressPanel({
   ];
 
   return (
-    <Section id="progress" title={t('navProgress')} desc={t('statsPrivacy')}>
-      <div className="flex flex-col gap-5">
+    <Section id="progress" title={t('weekTotal', { time: formatMinutes(week) })}>
+      <div className="flex flex-col gap-6 -mt-3">
         <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div className="flex flex-col gap-1">
-            <h3 className="font-display font-light text-[32px] leading-tight">
-              {t('weekTotal', { time: formatMinutes(week) })}
-            </h3>
-            <p className="text-soft">
-              {dayInsight(today, goal, t)}
-              {streakDays > 0 && ` ${streakDays === 1 ? t('streakChipOne') : t('streakChip', { n: streakDays })}.`}
-            </p>
-          </div>
-          <div role="group" className="flex gap-1 text-[15px]">
+          <p className="text-soft text-lg flex-1 min-w-60 leading-snug">
+            {dayInsight(today, goal, t)}
+            {streakDays > 0 && ` ${streakDays === 1 ? t('streakChipOne') : t('streakChip', { n: streakDays })}.`}
+          </p>
+          <div role="group" className="flex gap-1 text-[15px]" hidden={!hasData}>
             {RANGES.map((r) => (
               <button
                 key={r}
@@ -79,18 +74,18 @@ export function ProgressPanel({
         </div>
 
         {hasData ? (
-          <>
-            <FocusChart days={days} goal={goal} lang={lang} t={t} />
-            <p className="text-[15px] text-soft">{t('chartHint')}</p>
-          </>
+          <FocusChart days={days} goal={goal} lang={lang} t={t} />
         ) : (
-          <p className="text-soft py-12 text-center">{t('noHistory')}</p>
+          <div className="flex flex-col items-center gap-6 py-14">
+            <Pencil length={260} height={24} className="drop-shadow-xl" />
+            <p className="text-soft text-lg">{t('noHistory')}</p>
+          </div>
         )}
 
         <div className="flex items-center justify-between gap-4 flex-wrap">
           {hasData ? (
             <details className="text-[15px] text-soft order-2 sm:order-1 w-full sm:w-auto">
-              <summary className="cursor-pointer hover:text-paper w-fit">{t('chartTable')}</summary>
+              <summary className="cursor-pointer hover:text-paper w-fit list-none underline underline-offset-4 decoration-white/25">{t('chartTable')}</summary>
               <table className="mt-3 w-full sm:min-w-80 tabular">
                 <thead>
                   <tr className="text-left">
@@ -140,7 +135,7 @@ export function ProgressPanel({
           {totals.map((it) => (
             <div key={it.label} className="flex flex-col-reverse justify-end">
               <dt className="text-[15px] text-soft">{it.label}</dt>
-              <dd className="font-display font-light text-[28px] leading-tight">{it.value}</dd>
+              <dd className="font-display text-[28px] leading-tight">{it.value}</dd>
             </div>
           ))}
         </dl>
@@ -162,12 +157,11 @@ const MAX_SHAVINGS = 36;
 function Shavings({ count, t }: { count: number; t: T }) {
   const size = 58;
   return (
-    <div className="flex flex-col gap-1">
-      <h3 className="font-display font-light text-[26px] leading-tight">
-        {count === 1 ? t('shavingsTitleOne') : t('shavingsTitle', { n: count })}
+    <div className="flex flex-col gap-4">
+      <h3 className="text-lg font-semibold">
+        {count === 1 ? t('weekSessionsOne') : t('weekSessions', { n: count })}
       </h3>
-      <p className="text-[15px] text-soft">{t('shavingsDesc')}</p>
-      <div className="flex flex-wrap gap-2 mt-3" aria-hidden="true">
+      <div className="flex flex-wrap gap-2" aria-hidden="true">
         {Array.from({ length: Math.min(count, MAX_SHAVINGS) }, (_, i) => (
           <svg key={i} width={size} height={size} viewBox="0 0 58 58" style={{ rotate: `${(i * 83) % 360}deg` }}>
             <Shaving cx={29} cy={29} r={18} width={11} progress={0.86} waves={14} />
@@ -203,13 +197,14 @@ function FocusChart({
 
   const height = 270;
   const pad = { top: 16, right: 4, bottom: 28, left: 52 };
+  const grow = useEased(1, { ms: 700 });
   const innerW = Math.max(0, width - pad.left - pad.right);
   const innerH = height - pad.top - pad.bottom;
   const max = Math.max(goal, ...days.map((d) => d.stats.focus));
   const { top, step } = niceScale(max);
   const y = (v: number) => pad.top + innerH - (v / top) * innerH;
   const band = innerW / days.length;
-  const barW = Math.max(4, Math.min(28, band * 0.62));
+  const barW = Math.max(4, Math.min(30, band * 0.62));
   const ticks = Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => i * step);
   const last = days.length - 1;
 
@@ -232,14 +227,6 @@ function FocusChart({
       >
         {ticks.map((v) => (
           <g key={v}>
-            <line
-              x1={pad.left}
-              x2={width - pad.right}
-              y1={y(v)}
-              y2={y(v)}
-              stroke="rgba(255,255,255,0.06)"
-              strokeWidth={1}
-            />
             <text
               x={pad.left - 8}
               y={y(v)}
@@ -255,7 +242,7 @@ function FocusChart({
 
         {days.map((d, i) => {
           const v = d.stats.focus;
-          const h = (v / top) * innerH;
+          const h = (v / top) * innerH * grow;
           const thick = barThickness(h, barW);
           return (
             <g key={d.key}>

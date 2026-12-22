@@ -142,7 +142,7 @@ export function ProfilesSection({
 
       <div className="flex flex-col gap-6 pt-2">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="font-display font-light text-[28px] leading-tight truncate">{selected.name}</h3>
+          <h3 className="font-display text-[28px] leading-tight truncate">{selected.name}</h3>
           <div className="flex gap-4 shrink-0">
             <button
               onClick={() => {
@@ -335,13 +335,15 @@ export function DomainList({
       {warning && <Notice>{warning}</Notice>}
 
       {domains.length === 0 ? (
-        <p className="text-soft">{t('emptyList')}</p>
+        <p className="text-soft max-w-prose">
+          {t('emptyList')} {t('subdomainsNote')}
+        </p>
       ) : (
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-soft tabular-nums">
-              {sorted.length === 1 ? t('listCountOne') : t('listCount', { n: sorted.length })}
-            </span>
+            {long && (
+              <span className="text-sm text-soft">{t('listCount', { n: sorted.length })}</span>
+            )}
             {long && (
               <input
                 type="search"
@@ -384,7 +386,6 @@ export function DomainList({
           )}
         </div>
       )}
-      <p className="text-sm text-soft">{t('subdomainsNote')}</p>
     </SubSection>
   );
 }

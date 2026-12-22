@@ -3,7 +3,6 @@ import type { Lang } from './storage';
 const es = {
   // General
   settings: 'Ajustes',
-  tagline: 'Código abierto y 100% local: tu configuración nunca sale de este navegador.',
   cancel: 'Cancelar',
   add: 'Añadir',
   remove: 'Quitar',
@@ -12,7 +11,6 @@ const es = {
 
   // Popup
   whatWorkOn: '¿En qué vas a trabajar?',
-  taskPlaceholder: 'Ej.: terminar el informe',
   duration: 'Duración',
   customMinutes: 'Minutos personalizados',
   startFocus: 'Empezar a concentrarme',
@@ -21,7 +19,6 @@ const es = {
   onBreak: 'Descanso',
   sessionN: 'Sesión {n}',
   endEarly: 'Terminar antes de tiempo',
-  confirmEnd: '¿Seguro que quieres terminar la sesión antes de tiempo?',
   strictNoEnd: 'Modo estricto: esta sesión no se puede terminar antes de tiempo.',
   waitToEnd: 'Podrás terminar en {s} s. Respira y piénsalo.',
   waitDone: 'Ya puedes terminar la sesión, si de verdad quieres.',
@@ -37,27 +34,23 @@ const es = {
   footerAllow: 'Lista blanca: {n} webs permitidas',
 
   // Ajustes: modo y listas
-  modeTitle: 'Modo de bloqueo',
   modeBlocklist: 'Lista negra',
   modeBlocklistDesc: 'Bloquea solo las webs de tu lista.',
   modeAllowlist: 'Lista blanca',
   modeAllowlistDesc: 'Bloquea todo excepto las webs permitidas. Ideal para trabajo profundo.',
   blockedSites: 'Webs bloqueadas',
   allowedSites: 'Webs permitidas',
-  lockedNotice:
-    'El bloqueo está activo: puedes endurecer las reglas, pero no relajarlas hasta que termine.',
+  lockedNotice: 'Bloqueo en marcha: puedes añadir, pero no quitar, hasta que termine.',
   addPlaceholder: 'youtube.com o pega una URL',
   invalidDomain: 'Eso no parece un dominio válido (ej.: youtube.com).',
   emptyList: 'Todavía no hay webs en la lista.',
-  quickAdd: 'Añadir rápido: categorías y webs populares',
+  quickAdd: 'Sugerencias',
   listCount: '{n} webs',
-  listCountOne: '1 web',
   showAll: 'Ver las {n}',
   showLess: 'Mostrar menos',
   filterPlaceholder: 'Buscar en la lista',
   noMatches: 'Ninguna web coincide.',
-  subdomainsNote:
-    'Un dominio incluye sus subdominios (youtube.com → m.youtube.com, music.youtube.com…).',
+  subdomainsNote: 'Escribe solo la web, como youtube.com. Incluye también m.youtube.com y el resto.',
   allowEmptyWarn: 'La lista está vacía: durante el foco se bloqueará cualquier web.',
 
   // Ajustes: categorías
@@ -92,13 +85,12 @@ const es = {
 
   // Ajustes: horarios
   schedulesTitle: 'Horarios',
-  schedulesDesc: 'El bloqueo se activa solo en estas franjas, sin tener que empezar una sesión.',
+  schedulesDesc: 'Se bloquea solo a estas horas, sin empezar una sesión.',
   scheduleName: 'Nombre',
   scheduleNamePlaceholder: 'Trabajo',
   from: 'Desde',
   to: 'Hasta',
   addSchedule: 'Añadir horario',
-  noSchedules: 'Todavía no hay horarios.',
   scheduleInvalid: 'Elige al menos un día y horas de inicio y fin distintas.',
   activeNow: 'Activo ahora',
   overnight: '(día siguiente)',
@@ -107,10 +99,8 @@ const es = {
 
   // Ajustes: redes sociales
   feedsTitle: 'Redes sociales sin distracciones',
-  feedsDesc:
-    'Si una red no está bloqueada del todo, quítale el feed infinito y deja solo lo que vienes a hacer.',
-  feedsFullyBlocked:
-    '{name} está en tu lista negra, así que durante el foco se bloquea entera. Estas opciones se aplican fuera del foco si activas «Aplicar siempre».',
+  feedsDesc: 'Quita el contenido sin fin y quédate con lo que vas a hacer.',
+  feedsFullyBlocked: 'Durante el foco, {name} ya se bloquea entera. Esto cuenta fuera del foco, con «Aplicar siempre».',
   feedsOnN: '{n} activas',
   feedsAlways: 'Aplicar siempre, no solo durante el foco',
   feedMessage: 'Sin feed. Ve directo a lo que venías a hacer.',
@@ -145,7 +135,6 @@ const es = {
 
   // Ajustes: fricción
   frictionTitle: 'Terminar antes de tiempo',
-  frictionDesc: 'Cuánto cuesta abandonar una sesión de foco.',
   f_none: 'Confirmar',
   f_noneDesc: 'Un simple aviso.',
   f_wait: 'Esperar',
@@ -163,13 +152,11 @@ const es = {
   langAuto: 'Automático (navegador)',
 
   // Ajustes: estadísticas y copia
-  statsTitle: 'Tus estadísticas',
   statFocus: 'Tiempo en foco',
   statSessions: 'Sesiones completadas',
   statBlocked: 'Distracciones evitadas',
   backupTitle: 'Copia de seguridad',
-  backupDesc:
-    'No hay cuentas ni servidores. Para llevar tu configuración a otro navegador, expórtala e impórtala allí.',
+  backupDesc: 'Todo se queda en este navegador. Exporta un archivo para llevártelo a otro.',
   export: 'Exportar',
   import: 'Importar',
   imported: 'Configuración importada.',
@@ -184,7 +171,6 @@ const es = {
   backToWork: 'Volver al trabajo',
   bDone: 'Bloqueo terminado',
   bGoodJob: 'Buen trabajo.',
-  bDoneDesc: 'El bloqueo ha terminado. Ya puedes continuar.',
   goTo: 'Ir a {host}',
   theSite: 'la web',
   embedded: 'Contenido bloqueado por MindSharpener',
@@ -204,8 +190,7 @@ const es = {
   nNextStarted: 'Empieza la sesión {n}. ¡A por ello!',
   // Perfiles
   profilesTitle: 'Perfiles',
-  profilesDesc:
-    'Cada actividad con sus propias webs bloqueadas. Eliges el perfil al empezar la sesión, y cada horario puede usar el suyo.',
+  profilesDesc: 'Qué se bloquea en cada actividad. Lo eliges al empezar la sesión.',
   newProfile: 'Nuevo perfil',
   profileNamePlaceholder: 'Ej.: Estudio',
   rename: 'Renombrar',
@@ -217,8 +202,7 @@ const es = {
 
   // Pase temporal
   passTitle: 'Pase temporal',
-  passDesc:
-    'Si de verdad necesitas entrar en una web bloqueada, pide un pase de unos minutos desde la página de foco. Cuesta lo mismo que terminar antes de tiempo.',
+  passDesc: 'Unos minutos en una web bloqueada, cuando de verdad la necesitas.',
   passMinutes: 'Duración del pase',
   passPerDay: 'Pases al día',
   passOff: 'Sin pases',
@@ -235,13 +219,11 @@ const es = {
 
   // Pausa consciente
   pauseTitle: 'Pausa consciente',
-  pauseDesc:
-    'Fuera de las sesiones y horarios, estas webs te preguntan a qué vienes antes de dejarte entrar. Cuando se acaba el tiempo, se vuelven a cerrar.',
+  pauseDesc: 'Fuera de las sesiones, estas webs te preguntan a qué vienes antes de abrirse.',
   pauseSites: 'Webs con pausa',
   pauseWait: 'Espera antes de entrar',
   pauseLimit: 'Límite diario por web',
   pauseNoLimit: 'Sin límite',
-  pauseSessionNote: 'Durante una sesión o un horario manda el bloqueo: estas webs solo se abren si tu perfil no las bloquea.',
   pWhy: '¿A qué vienes a {host}?',
   pWhyPlaceholder: 'Ej.: contestar a un mensaje',
   pWaitN: 'Respira. Podrás entrar en {s} s.',
@@ -260,7 +242,6 @@ const es = {
 
   // Progreso
   today: 'Hoy',
-  goalMet: 'Objetivo cumplido',
   streakDays: '{n} días',
   streakDay: '1 día',
   dailyGoal: 'Objetivo diario',
@@ -270,11 +251,9 @@ const es = {
   chartAria: 'Tiempo de foco en los últimos {n} días',
   chartTable: 'Ver como tabla',
   date: 'Fecha',
-  noHistory: 'Todavía no hay sesiones. Empieza una y aquí verás tu progreso.',
-  statsPrivacy: 'Solo se guardan totales por día, nunca qué webs visitas.',
+  noHistory: 'Aquí irá un lápiz por cada día que te concentres.',
 
   // Atajo
-  shortcut: 'Atajo: {keys}',
   setShortcut: 'Configurar atajo de teclado',
   pinPanel: 'Fijar en el panel lateral',
 
@@ -296,13 +275,9 @@ const es = {
   streakLabel: 'de racha',
   untilTime: 'hasta las {time}',
   weekTotal: '{time} esta semana',
-  chartHint: 'Cada lápiz es un día. Cuanto más largo, más te concentraste.',
-  shavingsTitle: '{n} sesiones, {n} virutas',
-  shavingsTitleOne: '1 sesión, 1 viruta',
-  shavingsDesc: 'Cada sesión que terminas esta semana deja la suya.',
-  breakScheduled: 'Mira a lo lejos, bebe agua. Hay un bloqueo programado, así que tus webs siguen en pausa.',
-  breakTitle: 'Buen trabajo. Levántate un momento.',
-  breakDesc: 'Mira a lo lejos, bebe agua. Mientras descansas, tus webs están desbloqueadas.',
+  breakScheduled: 'Mira a lo lejos, bebe agua. Tus webs siguen bloqueadas por el horario.',
+  breakTitle: 'Levántate un momento.',
+  breakDesc: 'Mira a lo lejos, bebe agua. Tus webs están abiertas.',
   profileNamed: 'Perfil {name}',
   remainingLabel: 'quedan',
   bAvoided: 'Hoy ya has frenado {n} distracciones.',
@@ -318,13 +293,16 @@ const es = {
   navGeneral: 'General',
   navLabel: 'Secciones de los ajustes',
   allTime: 'Desde que empezaste',
+  weekSessions: '{n} sesiones esta semana',
+  weekSessionsOne: '1 sesión esta semana',
+  willBlock: 'Bloqueará {n} webs',
+  willBlockOne: 'Bloqueará 1 web',
 };
 
 export type Key = keyof typeof es;
 
 const en: Record<Key, string> = {
   settings: 'Settings',
-  tagline: 'Open source and 100% local: your settings never leave this browser.',
   cancel: 'Cancel',
   add: 'Add',
   remove: 'Remove',
@@ -332,7 +310,6 @@ const en: Record<Key, string> = {
   minutesShort: 'min',
 
   whatWorkOn: 'What are you working on?',
-  taskPlaceholder: 'e.g. finish the report',
   duration: 'Duration',
   customMinutes: 'Custom minutes',
   startFocus: 'Start focusing',
@@ -341,7 +318,6 @@ const en: Record<Key, string> = {
   onBreak: 'Break',
   sessionN: 'Session {n}',
   endEarly: 'End early',
-  confirmEnd: 'Are you sure you want to end the session early?',
   strictNoEnd: "Strict mode: this session can't be ended early.",
   waitToEnd: 'You can end it in {s}s. Take a breath and think it over.',
   waitDone: 'You can end the session now, if you really want to.',
@@ -356,25 +332,23 @@ const en: Record<Key, string> = {
   footerSitesOne: '1 site paused',
   footerAllow: 'Allowlist: {n} sites allowed',
 
-  modeTitle: 'Blocking mode',
   modeBlocklist: 'Blocklist',
   modeBlocklistDesc: 'Block only the sites on your list.',
   modeAllowlist: 'Allowlist',
   modeAllowlistDesc: 'Block everything except allowed sites. Ideal for deep work.',
   blockedSites: 'Blocked sites',
   allowedSites: 'Allowed sites',
-  lockedNotice: 'Blocking is active: you can tighten the rules, but not loosen them until it ends.',
+  lockedNotice: 'Blocking is on: you can tighten things, but not loosen them until it ends.',
   addPlaceholder: 'youtube.com or paste a URL',
   invalidDomain: "That doesn't look like a valid domain (e.g. youtube.com).",
   emptyList: 'No sites on the list yet.',
-  quickAdd: 'Quick add: categories and popular sites',
+  quickAdd: 'Suggestions',
   listCount: '{n} sites',
-  listCountOne: '1 site',
   showAll: 'Show all {n}',
   showLess: 'Show less',
   filterPlaceholder: 'Search the list',
   noMatches: 'No sites match.',
-  subdomainsNote: 'A domain includes its subdomains (youtube.com → m.youtube.com, music.youtube.com…).',
+  subdomainsNote: 'Just type the site, like youtube.com. It covers m.youtube.com and the rest too.',
   allowEmptyWarn: 'The list is empty: every site will be blocked while focused.',
 
   // Settings: categories
@@ -408,13 +382,12 @@ const en: Record<Key, string> = {
   nCantBlockBody: 'Only websites (http or https) can be blocked.',
 
   schedulesTitle: 'Schedules',
-  schedulesDesc: 'Blocking turns on automatically during these times, no session needed.',
+  schedulesDesc: 'Blocks on its own at these times, no session needed.',
   scheduleName: 'Name',
   scheduleNamePlaceholder: 'Work',
   from: 'From',
   to: 'To',
   addSchedule: 'Add schedule',
-  noSchedules: 'No schedules yet.',
   scheduleInvalid: 'Pick at least one day and different start and end times.',
   activeNow: 'Active now',
   overnight: '(next day)',
@@ -422,10 +395,8 @@ const en: Record<Key, string> = {
   days: 'Su,Mo,Tu,We,Th,Fr,Sa',
 
   feedsTitle: 'Distraction-free social media',
-  feedsDesc:
-    "If a site isn't fully blocked, strip its endless feed and keep only what you came for.",
-  feedsFullyBlocked:
-    '{name} is on your blocklist, so it is fully blocked while you focus. These options apply outside focus if you turn on "Always apply".',
+  feedsDesc: 'Take out the endless parts and keep what you came for.',
+  feedsFullyBlocked: 'While you focus, {name} is already fully blocked. This counts outside focus, with "Always apply".',
   feedsOnN: '{n} on',
   feedsAlways: 'Always apply, not just while focused',
   feedMessage: 'No feed. Go straight to what you came for.',
@@ -458,7 +429,6 @@ const en: Record<Key, string> = {
   pomoAutoFocus: 'Start the next session when the break ends',
 
   frictionTitle: 'Ending early',
-  frictionDesc: 'How hard it is to quit a focus session.',
   f_none: 'Confirm',
   f_noneDesc: 'A simple prompt.',
   f_wait: 'Wait',
@@ -473,13 +443,11 @@ const en: Record<Key, string> = {
   languageTitle: 'Language',
   langAuto: 'Automatic (browser)',
 
-  statsTitle: 'Your stats',
   statFocus: 'Focus time',
   statSessions: 'Sessions completed',
   statBlocked: 'Distractions avoided',
   backupTitle: 'Backup',
-  backupDesc:
-    'No accounts or servers. To move your settings to another browser, export them and import them there.',
+  backupDesc: 'Everything stays in this browser. Export a file to take it to another one.',
   export: 'Export',
   import: 'Import',
   imported: 'Settings imported.',
@@ -493,7 +461,6 @@ const en: Record<Key, string> = {
   backToWork: 'Back to work',
   bDone: 'Blocking over',
   bGoodJob: 'Nice work.',
-  bDoneDesc: 'Blocking has ended. You can carry on.',
   goTo: 'Go to {host}',
   theSite: 'the site',
   embedded: 'Content blocked by MindSharpener',
@@ -511,8 +478,7 @@ const en: Record<Key, string> = {
   nBreakDoneBody: 'Start your next session whenever you are ready.',
   nNextStarted: 'Session {n} is starting. Go!',
   profilesTitle: 'Profiles',
-  profilesDesc:
-    'Each activity with its own blocked sites. Pick the profile when you start a session, and each schedule can use its own.',
+  profilesDesc: 'What gets blocked for each activity. You pick one when you start a session.',
   newProfile: 'New profile',
   profileNamePlaceholder: 'e.g. Study',
   rename: 'Rename',
@@ -523,8 +489,7 @@ const en: Record<Key, string> = {
   inUse: 'In use',
 
   passTitle: 'Temporary pass',
-  passDesc:
-    'If you really need a blocked site, ask for a few-minute pass from the focus page. It costs the same as ending early.',
+  passDesc: 'A few minutes on a blocked site, when you really need it.',
   passMinutes: 'Pass length',
   passPerDay: 'Passes per day',
   passOff: 'No passes',
@@ -541,13 +506,11 @@ const en: Record<Key, string> = {
 
   // Mindful pause
   pauseTitle: 'Mindful pause',
-  pauseDesc:
-    'Outside sessions and schedules, these sites ask what you came for before letting you in. When the time is up, they close again.',
+  pauseDesc: 'Outside sessions, these sites ask what you came for before they open.',
   pauseSites: 'Sites with a pause',
   pauseWait: 'Wait before going in',
   pauseLimit: 'Daily limit per site',
   pauseNoLimit: 'No limit',
-  pauseSessionNote: 'During a session or a schedule, blocking wins: these sites only open if your profile does not block them.',
   pWhy: 'What did you come to {host} for?',
   pWhyPlaceholder: 'E.g. reply to a message',
   pWaitN: 'Take a breath. You can go in in {s} s.',
@@ -565,7 +528,6 @@ const en: Record<Key, string> = {
   pBlocking: "Blocking is active: this site can't be opened right now.",
 
   today: 'Today',
-  goalMet: 'Goal reached',
   streakDays: '{n} days',
   streakDay: '1 day',
   dailyGoal: 'Daily goal',
@@ -575,10 +537,8 @@ const en: Record<Key, string> = {
   chartAria: 'Focus time over the last {n} days',
   chartTable: 'Show as table',
   date: 'Date',
-  noHistory: 'No sessions yet. Start one and your progress will show up here.',
-  statsPrivacy: 'Only daily totals are stored, never which sites you visit.',
+  noHistory: 'There will be a pencil here for each day you focus.',
 
-  shortcut: 'Shortcut: {keys}',
   setShortcut: 'Set keyboard shortcut',
   pinPanel: 'Pin to the side panel',
 
@@ -599,13 +559,9 @@ const en: Record<Key, string> = {
   streakLabel: 'streak',
   untilTime: 'until {time}',
   weekTotal: '{time} this week',
-  chartHint: 'Each pencil is a day. The longer it is, the more you focused.',
-  shavingsTitle: '{n} sessions, {n} shavings',
-  shavingsTitleOne: '1 session, 1 shaving',
-  shavingsDesc: 'Every session you finish this week leaves one.',
-  breakScheduled: 'Look into the distance, drink some water. A scheduled block is on, so your sites stay paused.',
-  breakTitle: 'Nice work. Get up for a moment.',
-  breakDesc: 'Look into the distance, drink some water. Your sites are unblocked while you rest.',
+  breakScheduled: 'Look into the distance, drink some water. Your schedule keeps your sites blocked.',
+  breakTitle: 'Get up for a moment.',
+  breakDesc: 'Look into the distance, drink some water. Your sites are open.',
   profileNamed: '{name} profile',
   remainingLabel: 'left',
   bAvoided: "You've already stopped {n} distractions today.",
@@ -620,6 +576,10 @@ const en: Record<Key, string> = {
   navGeneral: 'General',
   navLabel: 'Settings sections',
   allTime: 'Since you started',
+  weekSessions: '{n} sessions this week',
+  weekSessionsOne: '1 session this week',
+  willBlock: 'Will block {n} sites',
+  willBlockOne: 'Will block 1 site',
 };
 
 const DICTS = { es, en } as const;

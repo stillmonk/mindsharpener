@@ -3,6 +3,16 @@
 Fecha: 22 de diciembre de 2026. Estado: aprobado.
 Maqueta de referencia: `2026-12-22-lapiz-y-viruta-maqueta.html`, en esta misma carpeta.
 
+## Cambios tras probarlo (22 de diciembre)
+
+Mandan sobre lo que dice el resto del documento y sobre la maqueta:
+
+- **Letra:** Kreon sustituye a Rokkitt. Es más cálida y se lee mejor.
+- **Ajustes:** el índice abre una sección cada vez, en lugar de una página única. El formulario de horarios se abre con un botón.
+- **Textos:** fuera los que explican lo evidente, empezando por el del pie del índice.
+- **Movimiento:** el lápiz se afila al abrir la página de foco y el popup, y los de la gráfica crecen. Nada se mueve si el sistema pide menos movimiento.
+- **Controles:** desplegables y tabla con estilo propio.
+
 ## Por qué
 
 La extensión funciona, pero su aspecto podría ser el de cualquier app y parece hecho por una IA. Queremos que sea bonita y se reconozca al verla en las tiendas. La idea sale del nombre: un lápiz que se gasta mientras te concentras.
