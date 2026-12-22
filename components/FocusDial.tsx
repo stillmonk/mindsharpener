@@ -31,8 +31,11 @@ export function FocusDial({
   /** De 0 a 1. */
   progress: number;
   waves?: number;
-  /** Grosor del lápiz y sitio que tiene, desde la izquierda hasta el centro del anillo. */
-  pencil?: { height: number; room: number };
+  /**
+   * Grosor del lápiz y sitio que tiene, desde la izquierda hasta el centro del anillo.
+   * `left` es la parte que queda (de 0 a 1); si no se da, lo que falte de `progress`.
+   */
+  pencil?: { height: number; room: number; left?: number };
   calm?: boolean;
   children?: ReactNode;
 }) {
@@ -40,7 +43,7 @@ export function FocusDial({
   const c = size / 2;
   // Al abrir, el lápiz se afila desde entero hasta donde toca.
   const p = useEased(Math.min(1, Math.max(0, progress)));
-  const length = pencil ? wornLength(pencil.room, pencil.height * 2.2, p) : 0;
+  const length = pencil ? wornLength(pencil.room, pencil.height * 2.2, pencil.left === undefined ? p : 1 - pencil.left) : 0;
   const around = 2 * Math.PI * r;
   return (
     <div

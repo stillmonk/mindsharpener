@@ -11,6 +11,7 @@ Mandan sobre lo que dice el resto del documento y sobre la maqueta:
 - **Ajustes:** el índice abre una sección cada vez, en lugar de una página única. El formulario de horarios se abre con un botón.
 - **Textos:** fuera los que explican lo evidente, empezando por el del pie del índice.
 - **Movimiento:** el lápiz se afila al abrir la página de foco y el popup, y los de la gráfica crecen. Nada se mueve si el sistema pide menos movimiento.
+- **Popup en reposo:** el lápiz de la duración va en el anillo, como durante la sesión, y no entre los perfiles y los tiempos.
 - **Controles:** desplegables y tabla con estilo propio.
 
 ## Por qué

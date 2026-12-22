@@ -127,8 +127,14 @@ export default function App({ panel = false }: { panel?: boolean }) {
           <BreakView session={session} now={now} blocking={state.active} t={t} />
         ) : (
           <>
-            <DayOverview day={day} notice={scheduled} t={t} />
-            <StartForm profiles={profiles} selected={shownProfile} onSelect={setPickedId} t={t} />
+            <StartView
+              day={day}
+              notice={scheduled}
+              profiles={profiles}
+              selected={shownProfile}
+              onSelect={setPickedId}
+              t={t}
+            />
             <footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] text-soft">
               <span>{shownProfile ? willBlock(shownProfile, t) : ''}</span>
               <ShortcutHint t={t} />
@@ -221,9 +227,14 @@ function IconButton({
   );
 }
 
-/** El día: la viruta crece hasta cerrar el anillo del objetivo, con una frase que lo explica. */
-function DayOverview({ day, notice, t }: { day: Day; notice?: string; t: T }) {
+/**
+ * El día: la viruta crece hasta cerrar el anillo del objetivo, con una frase que lo explica.
+ * El lápiz es la sesión que vas a empezar: cuanto más larga, más largo.
+ */
+function DayOverview({ day, planned, notice, t }: { day: Day; planned: number; notice?: string; t: T }) {
   const { minutes, goal } = day;
+  const wanted = Math.min(1, planned / 90);
+  const left = useEased(wanted, { from: wanted, ms: 350, jump: 0.01 });
   return (
     <section className="flex flex-col items-center gap-3">
       <div
@@ -233,7 +244,13 @@ function DayOverview({ day, notice, t }: { day: Day; notice?: string; t: T }) {
         aria-valuenow={goal > 0 ? Math.min(minutes, goal) : undefined}
         aria-label={t('dailyGoal')}
       >
-        <FocusDial r={73} width={12} progress={goal > 0 ? minutes / goal : 0} waves={waveCount(goal)}>
+        <FocusDial
+          r={78}
+          width={13}
+          pencil={{ height: 20, room: INNER / 2 + 15, left }}
+          progress={goal > 0 ? minutes / goal : 0}
+          waves={waveCount(goal)}
+        >
           <span className="font-display text-[26px] leading-tight">{formatMinutes(minutes)}</span>
           {goal > 0 && (
             <span className="text-sm text-soft">{t('ofGoalToday', { goal: formatMinutes(goal) })}</span>
@@ -247,12 +264,16 @@ function DayOverview({ day, notice, t }: { day: Day; notice?: string; t: T }) {
   );
 }
 
-function StartForm({
+function StartView({
+  day,
+  notice,
   profiles,
   selected,
   onSelect,
   t,
 }: {
+  day: Day;
+  notice?: string;
   profiles: Profile[];
   selected: Profile | undefined;
   onSelect: (id: string) => void;
@@ -267,94 +288,91 @@ function StartForm({
   const valid = Number.isFinite(effective) && effective >= 1 && effective <= 600;
   const canStart = profileBlocksSomething(selected);
 
-  const wanted = 56 + (INNER - 56) * Math.min(1, (valid ? effective : 0) / 90);
-  const pencilLength = useEased(wanted, { from: wanted, ms: 350, jump: 1 });
-
   const segment = (active: boolean) =>
     `h-10 rounded-full text-[15px] transition-colors ${
       active ? 'bg-white/12 text-paper font-semibold' : 'text-soft hover:text-paper'
     }`;
 
   return (
-    <form
-      className="flex flex-col gap-2.5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!valid || !canStart || !selected) return;
-        updateSettings({ lastProfileId: selected.id });
-        startFocus(effective, task, selected.id);
-      }}
-    >
-      <input
-        autoFocus
-        value={task}
-        onChange={(e) => setTask(e.target.value)}
-        placeholder={t('whatWorkOn')}
-        aria-label={t('whatWorkOn')}
-        maxLength={80}
-        className="bg-transparent border-b border-soft/50 focus:border-paper py-1 text-center font-display text-[23px] leading-tight outline-none transition-colors"
-      />
+    <>
+      <DayOverview day={day} planned={valid ? effective : 0} notice={notice} t={t} />
+      <form
+        className="flex flex-col gap-2.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!valid || !canStart || !selected) return;
+          updateSettings({ lastProfileId: selected.id });
+          startFocus(effective, task, selected.id);
+        }}
+      >
+        <input
+          autoFocus
+          value={task}
+          onChange={(e) => setTask(e.target.value)}
+          placeholder={t('whatWorkOn')}
+          aria-label={t('whatWorkOn')}
+          maxLength={80}
+          className="bg-transparent border-b border-soft/50 focus:border-paper py-1 text-center font-display text-[23px] leading-tight outline-none transition-colors"
+        />
 
-      {profiles.length > 1 && (
-        <div role="group" aria-label={t('profile')} className="flex flex-wrap gap-1.5">
-          {profiles.map((p) => (
+        {profiles.length > 1 && (
+          <div role="group" aria-label={t('profile')} className="flex flex-wrap gap-1.5">
+            {profiles.map((p) => (
+              <button
+                type="button"
+                key={p.id}
+                onClick={() => onSelect(p.id)}
+                aria-pressed={selected?.id === p.id}
+                className={`h-8 px-3.5 rounded-full text-[15px] border transition-colors ${
+                  selected?.id === p.id
+                    ? 'border-paper/60 bg-white/10 text-paper'
+                    : 'border-white/12 text-soft hover:text-paper'
+                }`}
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div role="group" aria-label={t('duration')} className="grid grid-cols-4 gap-1">
+          {DURATIONS.map((d) => (
             <button
               type="button"
-              key={p.id}
-              onClick={() => onSelect(p.id)}
-              aria-pressed={selected?.id === p.id}
-              className={`h-8 px-3.5 rounded-full text-[15px] border transition-colors ${
-                selected?.id === p.id
-                  ? 'border-paper/60 bg-white/10 text-paper'
-                  : 'border-white/12 text-soft hover:text-paper'
-              }`}
+              key={d}
+              aria-pressed={!customMode && minutes === d}
+              onClick={() => {
+                setMinutes(d);
+                setCustomMode(false);
+              }}
+              className={segment(!customMode && minutes === d)}
             >
-              {p.name}
+              {d} min
             </button>
           ))}
+          {customMode ? (
+            <input
+              autoFocus
+              value={custom}
+              onChange={(e) => setCustom(e.target.value.replace(/\D/g, ''))}
+              placeholder={t('minutesShort')}
+              inputMode="numeric"
+              aria-label={t('customMinutes')}
+              className="h-10 w-full min-w-0 rounded-full bg-white/12 text-center text-[15px] text-paper outline-none"
+            />
+          ) : (
+            <button type="button" onClick={() => setCustomMode(true)} className={segment(false)}>
+              {t('otherDuration')}
+            </button>
+          )}
         </div>
-      )}
 
-      {/* Cuanto más larga la sesión, más largo el lápiz. */}
-      <Pencil length={pencilLength} height={18} />
-
-      <div role="group" aria-label={t('duration')} className="grid grid-cols-4 gap-1 -mt-1">
-        {DURATIONS.map((d) => (
-          <button
-            type="button"
-            key={d}
-            aria-pressed={!customMode && minutes === d}
-            onClick={() => {
-              setMinutes(d);
-              setCustomMode(false);
-            }}
-            className={segment(!customMode && minutes === d)}
-          >
-            {d} min
-          </button>
-        ))}
-        {customMode ? (
-          <input
-            autoFocus
-            value={custom}
-            onChange={(e) => setCustom(e.target.value.replace(/\D/g, ''))}
-            placeholder={t('minutesShort')}
-            inputMode="numeric"
-            aria-label={t('customMinutes')}
-            className="h-10 w-full min-w-0 rounded-full bg-white/12 text-center text-[15px] text-paper outline-none"
-          />
-        ) : (
-          <button type="button" onClick={() => setCustomMode(true)} className={segment(false)}>
-            {t('otherDuration')}
-          </button>
-        )}
-      </div>
-
-      <button type="submit" disabled={!valid || !canStart} className={`${primaryPill} h-12`}>
-        {t('startFocus')}
-      </button>
-      {!canStart && <p className="text-sm text-soft text-center">{t('addSitesFirst')}</p>}
-    </form>
+        <button type="submit" disabled={!valid || !canStart} className={`${primaryPill} h-12`}>
+          {t('startFocus')}
+        </button>
+        {!canStart && <p className="text-sm text-soft text-center">{t('addSitesFirst')}</p>}
+      </form>
+    </>
   );
 }
 
