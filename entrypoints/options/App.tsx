@@ -142,7 +142,7 @@ export default function App() {
             <ProfilesSection profiles={profiles} schedules={schedules} activeIds={activeIds} t={t} />
           )}
           {open === 'schedules' && (
-            <Schedules schedules={schedules} profiles={profiles} locked={locked} t={t} />
+            <Schedules schedules={schedules} profiles={profiles} settings={settings} locked={locked} t={t} />
           )}
           {open === 'pause' && <PausePrefs settings={settings} locked={locked} t={t} />}
           {open === 'feeds' && <FeedPrefs settings={settings} profiles={profiles} locked={locked} t={t} />}

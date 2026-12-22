@@ -1,5 +1,6 @@
 import {
   blockingStateItem,
+  finishedTaskItem,
   getSettings,
   passesItem,
   pausesItem,
@@ -9,9 +10,19 @@ import {
   type BlockingState,
   type FocusSession,
   type Profile,
+  type Settings,
 } from '@/lib/storage';
-import { normalizeSession, recordFocus, startBreak, startFocus } from '@/lib/session';
-import { findActiveSchedules, scheduleEnd } from '@/lib/schedule';
+import {
+  completeTask,
+  continueTask,
+  formatClock,
+  normalizeSession,
+  recordFocus,
+  startBreak,
+  startFocus,
+} from '@/lib/session';
+import { currentTask } from '@/lib/task';
+import { findActiveSchedules, scheduleEnd, startingSoon } from '@/lib/schedule';
 import { buildRules } from '@/lib/rules';
 import { activeRedirects } from '@/lib/feeds';
 import {
@@ -41,6 +52,14 @@ const TICK_ALARM = 'tick'; // cada minuto: horarios e insignia
 // Los colores de la laca del lápiz y del descanso (assets/style.css).
 const LAC = '#f2b51d';
 const CALM = '#9fd0d6';
+
+const TASK_NOTICE = 'task';
+/** Antelación del aviso de los horarios. */
+const WARN_MINUTES = 5;
+
+/** El icono de la barra: en Firefox (Manifest V2) se llama browserAction. */
+const toolbar = (): typeof browser.action =>
+  browser.action ?? (browser as unknown as { browserAction: typeof browser.action }).browserAction;
 
 export default defineBackground(() => {
   // Serializamos las sincronizaciones para que dos cambios seguidos no
@@ -165,7 +184,29 @@ export default defineBackground(() => {
       await browser.alarms.clear(PASS_END_ALARM);
     }
 
+    // El texto de la tarea no se guarda más de lo necesario.
+    const finished = await finishedTaskItem.getValue();
+    if (finished && !currentTask(finished, now)) await finishedTaskItem.setValue(null);
+
     await updateBadge(session, state, now);
+    if (!state.active && settings.scheduleWarning) await warnSchedule(settings, date);
+  }
+
+  /** Avisa una sola vez de que un horario está a punto de empezar. */
+  async function warnSchedule(settings: Settings, date: Date) {
+    const soon = startingSoon(await schedulesItem.getValue(), date, WARN_MINUTES);
+    if (!soon) return;
+    const key = `${soon.schedule.id}:${soon.start}`;
+    // En storage.session: el service worker se duerme entre un minuto y otro.
+    const { warned } = await browser.storage.session.get('warned');
+    if (warned === key) return;
+    await browser.storage.session.set({ warned: key });
+    const lang = resolveLang(settings.language);
+    const t = makeT(lang);
+    notify(
+      t('nSoonTitle', { name: soon.schedule.name, time: formatClock(soon.start, lang) }),
+      t('nSoonBody', { n: Math.ceil((soon.start - date.getTime()) / 60_000) }),
+    );
   }
 
   async function reloadTabs(domains: string[]) {
@@ -332,6 +373,15 @@ export default defineBackground(() => {
 
     if (session.kind === 'focus') {
       await recordFocus(session, true);
+      if (session.task) {
+        await finishedTaskItem.setValue({
+          task: session.task,
+          minutes: session.focusMinutes,
+          cycle: session.cycle,
+          profileId: session.profileId,
+          endedAt: session.endsAt,
+        });
+      }
       if (pomodoro.enabled) {
         const long = session.cycle % pomodoro.longBreakEvery === 0;
         const minutes = long ? pomodoro.longBreakMinutes : pomodoro.breakMinutes;
@@ -339,7 +389,14 @@ export default defineBackground(() => {
         notify(t('nFocusDone'), t('nBreakStart', { n: minutes }));
       } else {
         await sessionItem.setValue(null);
-        notify(t('nFocusDone'), t('nFocusDoneBody'));
+        if (currentTask(await finishedTaskItem.getValue(), Date.now())) {
+          notify(t('nFocusDone'), t('nTaskAsk', { task: session.task }), {
+            id: TASK_NOTICE,
+            buttons: [t('taskDone'), t('taskContinue')],
+          });
+        } else {
+          notify(t('nFocusDone'), t('nFocusDoneBody'));
+        }
       }
       return;
     }
@@ -354,13 +411,15 @@ export default defineBackground(() => {
     }
   }
 
-  function notify(title: string, message: string) {
+  function notify(title: string, message: string, ask?: { id: string; buttons: string[] }) {
     browser.notifications
-      .create({
+      .create(ask?.id ?? '', {
         type: 'basic',
         iconUrl: browser.runtime.getURL('/icon/128.png'),
         title,
         message,
+        // Firefox no admite botones y rechaza el aviso entero: allí se contesta en el popup.
+        ...(ask && !import.meta.env.FIREFOX && { buttons: ask.buttons.map((b) => ({ title: b })) }),
       })
       .catch(() => {});
   }
@@ -375,8 +434,8 @@ export default defineBackground(() => {
     } else if (state.active) {
       text = 'ON';
     }
-    await browser.action.setBadgeText({ text });
-    await browser.action.setBadgeBackgroundColor({ color });
+    await toolbar().setBadgeText({ text });
+    await toolbar().setBadgeBackgroundColor({ color });
   }
 
   async function ensureTick() {
@@ -425,6 +484,11 @@ export default defineBackground(() => {
     const kind = parseMenuId(info.menuItemId)?.kind;
     const url = kind === 'link' ? info.linkUrl : (info.pageUrl ?? tab?.url);
     enqueue(() => blockFromMenu(info.menuItemId, url));
+  });
+  browser.notifications.onButtonClicked?.addListener((id, button) => {
+    if (id !== TASK_NOTICE) return;
+    browser.notifications.clear(id).catch(() => {});
+    enqueue(button === 0 ? completeTask : continueTask);
   });
   browser.runtime.onStartup.addListener(schedule);
   browser.runtime.onInstalled.addListener(schedule);

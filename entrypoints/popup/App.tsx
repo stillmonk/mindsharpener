@@ -1,27 +1,33 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   blockingStateItem,
+  finishedTaskItem,
   historyItem,
   profilesItem,
   sessionItem,
   updateSettings,
   type DayStats,
+  type FinishedTask,
   type FocusSession,
   type Profile,
   type Settings,
 } from '@/lib/storage';
 import {
+  completeTask,
+  continueTask,
   focusToday,
   formatClock,
   formatMinutes,
   formatRemaining,
   normalizeSession,
+  postponeTask,
   skipBreak,
   startFocus,
   stopSession,
 } from '@/lib/session';
 import { loadProfiles, profileBlocksSomething, resolveProfile } from '@/lib/profiles';
 import { dayKey, streak } from '@/lib/policy';
+import { currentTask } from '@/lib/task';
 import { useEased, useNow, useSettings, useStorageItem, useT } from '@/lib/hooks';
 import type { ResolvedLang, T } from '@/lib/i18n';
 import { FrictionGate, ghostBtn, primaryPill } from '@/components/FrictionGate';
@@ -33,6 +39,8 @@ import { dayInsight } from '@/lib/insight';
 const DURATIONS = [25, 50, 90];
 /** Ancho útil del popup: 320 px menos los márgenes. */
 const INNER = 276;
+const answerBtn =
+  'h-9 px-4 rounded-full bg-white/10 text-[15px] text-paper hover:bg-white/20 transition-colors';
 /** El anillo de la sesión: caben él y el lápiz entero en el popup. */
 const DIAL = { r: 92, width: 15, pencil: { height: 24, room: 154 } };
 
@@ -50,6 +58,7 @@ export default function App({ panel = false }: { panel?: boolean }) {
   const state = useStorageItem(blockingStateItem);
   const profiles = useStorageItem(profilesItem);
   const history = useStorageItem(historyItem);
+  const storedTask = useStorageItem(finishedTaskItem);
   const settings = useSettings();
   const now = useNow();
   const [pickedId, setPickedId] = useState<string>();
@@ -57,7 +66,7 @@ export default function App({ panel = false }: { panel?: boolean }) {
     loadProfiles(); // crea el perfil «General» si vienes de la v0.2
   }, []);
 
-  if (rawSession === undefined || !state || !profiles || !history || !settings) {
+  if (rawSession === undefined || !state || !profiles || !history || !settings || storedTask === undefined) {
     return <div className={panel ? 'w-full min-h-screen glow-popup' : 'w-80 h-[560px] glow-popup'} />;
   }
 
@@ -66,6 +75,8 @@ export default function App({ panel = false }: { panel?: boolean }) {
     profiles,
     session ? session.profileId : (pickedId ?? settings.lastProfileId),
   );
+  const finished = currentTask(storedTask, now);
+  const asking = finished && !finished.later ? finished : null;
   const day: Day = {
     minutes: focusToday(history, session, now),
     goal: settings.dailyGoalMinutes,
@@ -100,6 +111,8 @@ export default function App({ panel = false }: { panel?: boolean }) {
                     : undefined
               }
             />
+          ) : asking ? (
+            <Heading title={t('sessionOver')} />
           ) : (
             <Greeting now={now} streakDays={day.streakDays} lang={lang} t={t} />
           )}
@@ -124,7 +137,13 @@ export default function App({ panel = false }: { panel?: boolean }) {
             t={t}
           />
         ) : session?.kind === 'break' ? (
-          <BreakView session={session} now={now} blocking={state.active} t={t} />
+          <BreakView session={session} now={now} blocking={state.active} asking={asking} t={t} />
+        ) : asking ? (
+          <FinishedView
+            finished={asking}
+            canContinue={profileBlocksSomething(resolveProfile(profiles, asking.profileId))}
+            t={t}
+          />
         ) : (
           <>
             <StartView
@@ -133,6 +152,7 @@ export default function App({ panel = false }: { panel?: boolean }) {
               profiles={profiles}
               selected={shownProfile}
               onSelect={setPickedId}
+              unfinished={finished}
               t={t}
             />
             <footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] text-soft">
@@ -270,6 +290,7 @@ function StartView({
   profiles,
   selected,
   onSelect,
+  unfinished,
   t,
 }: {
   day: Day;
@@ -277,12 +298,14 @@ function StartView({
   profiles: Profile[];
   selected: Profile | undefined;
   onSelect: (id: string) => void;
+  /** La tarea que quedó a medias en la sesión anterior: se ofrece ya escrita. */
+  unfinished: FinishedTask | null;
   t: T;
 }) {
-  const [minutes, setMinutes] = useState(25);
+  const [minutes, setMinutes] = useState(DURATIONS.find((d) => d === unfinished?.minutes) ?? 25);
   const [customMode, setCustomMode] = useState(false);
   const [custom, setCustom] = useState('');
-  const [task, setTask] = useState('');
+  const [task, setTask] = useState(unfinished?.task ?? '');
 
   const effective = customMode ? Number(custom) : minutes;
   const valid = Number.isFinite(effective) && effective >= 1 && effective <= 600;
@@ -309,6 +332,8 @@ function StartView({
           autoFocus
           value={task}
           onChange={(e) => setTask(e.target.value)}
+        // Seleccionada hacia atrás: si es larga, se ve el principio y no el final.
+        onFocus={(e) => e.target.setSelectionRange(0, e.target.value.length, 'backward')}
           placeholder={t('whatWorkOn')}
           aria-label={t('whatWorkOn')}
           maxLength={80}
@@ -455,17 +480,62 @@ function Figure({ value, label }: { value: string; label: string }) {
   );
 }
 
+/** La sesión ha acabado: el anillo cerrado y la pregunta por la tarea. */
+function FinishedView({
+  finished,
+  canContinue,
+  t,
+}: {
+  finished: FinishedTask;
+  canContinue: boolean;
+  t: T;
+}) {
+  return (
+    <div className="flex flex-col gap-5">
+      <section className="flex flex-col items-center gap-4 pt-1">
+        <FocusDial r={DIAL.r} width={DIAL.width} progress={1} waves={waveCount(finished.minutes)}>
+          <span className="font-display text-[32px] leading-tight">{formatMinutes(finished.minutes)}</span>
+          <span className="text-sm text-soft">{t('focusedLabel')}</span>
+        </FocusDial>
+        <div className="flex flex-col items-center gap-1 text-center max-w-full">
+          <h1 className="font-display text-[26px] leading-tight">{t('taskAsk')}</h1>
+          <p className="text-soft leading-snug [overflow-wrap:anywhere]">{finished.task}</p>
+        </div>
+      </section>
+      <div className="grid grid-cols-1 gap-2.5">
+        <button onClick={() => completeTask()} className={`${primaryPill} h-12`}>
+          {t('taskDone')}
+        </button>
+        {canContinue && (
+          <button onClick={() => continueTask()} className={ghostBtn}>
+            {t('taskContinue')}
+          </button>
+        )}
+        <button
+          onClick={() => postponeTask()}
+          className="h-9 text-[15px] text-soft hover:text-paper transition-colors"
+        >
+          {t('taskLater')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** En el descanso no se afila nada: una línea fina, y el próximo lápiz esperando. */
 function BreakView({
   session,
   now,
   blocking,
+  asking,
   t,
 }: {
   session: FocusSession;
   now: number;
   /** Un horario puede seguir bloqueando durante el descanso. */
   blocking: boolean;
+  /** Tarea por la que aún no ha contestado. */
+  asking: FinishedTask | null;
   t: T;
 }) {
   const total = session.endsAt - session.startedAt;
@@ -478,10 +548,25 @@ function BreakView({
           <span className="text-sm text-soft mt-1">{t('remainingLabel')}</span>
         </FocusDial>
         <Pencil length={INNER} height={20} />
-        <div className="flex flex-col items-center gap-0.5 text-center">
-          <span className="text-[17px] font-semibold">{t('breakTitle')}</span>
-          <span className="text-[15px] leading-snug text-soft">{t(blocking ? 'breakScheduled' : 'breakDesc')}</span>
-        </div>
+        {asking ? (
+          <div className="flex flex-col items-center gap-0.5 text-center max-w-full">
+            <span className="text-[17px] font-semibold">{t('taskAsk')}</span>
+            <span className="text-[15px] leading-snug text-soft [overflow-wrap:anywhere]">{asking.task}</span>
+            <div className="flex gap-2 mt-2.5">
+              <button onClick={() => completeTask()} className={answerBtn}>
+                {t('taskDone')}
+              </button>
+              <button onClick={() => postponeTask()} className={answerBtn}>
+                {t('taskNotYet')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-0.5 text-center">
+            <span className="text-[17px] font-semibold">{t('breakTitle')}</span>
+            <span className="text-[15px] leading-snug text-soft">{t(blocking ? 'breakScheduled' : 'breakDesc')}</span>
+          </div>
+        )}
       </section>
       <div className="grid grid-cols-1 gap-2.5">
         <button onClick={() => skipBreak()} className={`${primaryPill} h-12`}>
@@ -572,11 +657,16 @@ function ShortcutHint({ t }: { t: T }) {
   useEffect(() => {
     browser.commands
       .getAll()
-      .then((cmds) => setKeys(cmds.find((c) => c.name === '_execute_action')?.shortcut ?? ''))
+      .then((cmds) => setKeys(cmds.find((c) => c.name?.startsWith('_execute_'))?.shortcut ?? ''))
       .catch(() => setKeys(''));
   }, []);
   if (keys === null) return null;
-  const open = () => browser.tabs.create({ url: 'chrome://extensions/shortcuts' });
+  // Firefox no deja abrir su página de atajos por dirección, pero tiene una función propia.
+  const commands = browser.commands as typeof browser.commands & { openShortcutSettings?: () => Promise<void> };
+  const open = () =>
+    commands.openShortcutSettings
+      ? commands.openShortcutSettings()
+      : browser.tabs.create({ url: 'chrome://extensions/shortcuts' });
   return (
     <button onClick={open} className="shrink-0 hover:text-paper transition-colors" title={t('setShortcut')}>
       {keys || t('setShortcut')}

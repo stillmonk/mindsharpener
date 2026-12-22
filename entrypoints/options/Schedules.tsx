@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { schedulesItem, type Profile, type Schedule } from '@/lib/storage';
+import { schedulesItem, updateSettings, type Profile, type Schedule, type Settings } from '@/lib/storage';
 import { resolveProfile } from '@/lib/profiles';
 import { isScheduleActive, toMinutes } from '@/lib/schedule';
 import type { T } from '@/lib/i18n';
 import { useNow } from '@/lib/hooks';
-import { Section, Switch, card, dangerBtn, ghostBtn, inputClass, pill, primaryBtn, selectClass } from './ui';
+import { Group, Section, Switch, Toggle, card, dangerBtn, ghostBtn, inputClass, pill, primaryBtn, selectClass } from './ui';
 
 /** Lunes primero en la interfaz; los valores siguen Date.getDay(). */
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -12,11 +12,13 @@ const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 export function Schedules({
   schedules,
   profiles,
+  settings,
   locked,
   t,
 }: {
   schedules: Schedule[];
   profiles: Profile[];
+  settings: Settings;
   locked: boolean;
   t: T;
 }) {
@@ -91,6 +93,16 @@ export function Schedules({
         <button onClick={() => setAdding(true)} className={`${ghostBtn} self-start`}>
           {t('addSchedule')}
         </button>
+      )}
+
+      {schedules.length > 0 && (
+        <Group>
+          <Toggle
+            label={t('scheduleWarning')}
+            checked={settings.scheduleWarning}
+            onChange={(v) => updateSettings({ scheduleWarning: v })}
+          />
+        </Group>
       )}
     </Section>
   );

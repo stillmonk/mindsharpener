@@ -21,7 +21,7 @@ import {
 } from '../lib/pause.ts';
 import { ALLOW_CATEGORIES, BLOCK_CATEGORIES, missingDomains } from '../lib/categories.ts';
 import { domainToBlock, menuItems, parseMenuId } from '../lib/menus.ts';
-import { isScheduleActive, scheduleEnd } from '../lib/schedule.ts';
+import { isScheduleActive, nextStart, scheduleEnd, startingSoon } from '../lib/schedule.ts';
 import {
   currentPasses,
   effectivePolicy,
@@ -32,6 +32,7 @@ import {
   streak,
 } from '../lib/policy.ts';
 import { barThickness, shavingPaths, waveCount, wornLength } from '../lib/pencil.ts';
+import { TASK_WINDOW_MS, currentTask } from '../lib/task.ts';
 import { formatMinutes } from '../lib/format.ts';
 
 let fail = 0;
@@ -257,6 +258,28 @@ check('barra corta: lápiz más fino, no más alto', [barThickness(210, 26), bar
 }
 check('minutos', [0, 5, 60, 75, 125].map((m) => formatMinutes(m).replaceAll('\u00a0', ' ')), ['0 min', '5 min', '1 h', '1 h 15 min', '2 h 5 min']);
 check('minutos que redondean a la hora', formatMinutes(59.7).replaceAll('\u00a0', ' '), '1 h');
+
+// Aviso antes de un horario. El 22-12-2026 es martes (2).
+{
+  const s = (over = {}) => ({ id: 'a', name: 'A', days: [2], start: '09:00', end: '13:00', enabled: true, ...over });
+  const at = (h: number, m: number, sec = 0) => new Date(2026, 11, 22, h, m, sec);
+  const soon = (list: ReturnType<typeof s>[], d: Date) => startingSoon(list, d, 5)?.schedule.id ?? null;
+  check('avisa con 5 min justos', soon([s()], at(8, 55)), 'a');
+  check('no avisa antes', soon([s()], at(8, 54, 59)), null);
+  check('no avisa si ya ha empezado', soon([s()], at(9, 0)), null);
+  check('no avisa otro día', soon([s({ days: [3] })], at(8, 57)), null);
+  check('no avisa si está apagado', soon([s({ enabled: false })], at(8, 57)), null);
+  check('avisa cruzando la medianoche', soon([s({ days: [3], start: '00:02', end: '01:00' })], at(23, 58)), 'a');
+  check('avisa del primero', soon([s({ start: '09:03' }), s({ id: 'b' })], at(8, 58)), 'b');
+  check('horario vacío', nextStart(s({ end: '09:00' }), at(8, 0)), null);
+}
+// «¿Lo has terminado?»
+{
+  const f = { task: 'Informe', minutes: 25, cycle: 1, endedAt: 1000 };
+  check('pregunta por la tarea', currentTask(f, 2000)?.task, 'Informe');
+  check('al cabo de una hora ya no', currentTask(f, 1000 + TASK_WINDOW_MS), null);
+  check('sin tarea no pregunta', [currentTask({ ...f, task: '' }, 2000), currentTask(null, 0)], [null, null]);
+}
 
 if (fail) throw new Error(`${fail} pruebas fallidas`);
 console.log('\nTodo OK');
