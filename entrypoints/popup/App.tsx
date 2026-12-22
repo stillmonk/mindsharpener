@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   blockingStateItem,
   finishedTaskItem,
@@ -307,6 +307,18 @@ function StartView({
   const [custom, setCustom] = useState('');
   const [task, setTask] = useState(unfinished?.task ?? '');
 
+  // Si la tarea ya viene escrita y es larga, que se vea el principio y no el final.
+  const taskInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const input = taskInput.current;
+    if (!input?.value) return;
+    const frame = requestAnimationFrame(() => {
+      input.setSelectionRange(0, input.value.length, 'backward');
+      input.scrollLeft = 0;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   const effective = customMode ? Number(custom) : minutes;
   const valid = Number.isFinite(effective) && effective >= 1 && effective <= 600;
   const canStart = profileBlocksSomething(selected);
@@ -330,10 +342,9 @@ function StartView({
       >
         <input
           autoFocus
+          ref={taskInput}
           value={task}
           onChange={(e) => setTask(e.target.value)}
-        // Seleccionada hacia atrás: si es larga, se ve el principio y no el final.
-        onFocus={(e) => e.target.setSelectionRange(0, e.target.value.length, 'backward')}
           placeholder={t('whatWorkOn')}
           aria-label={t('whatWorkOn')}
           maxLength={80}

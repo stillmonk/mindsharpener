@@ -7,28 +7,54 @@ Todo lo necesario para publicar MindSharpener en la Chrome Web Store (también v
 
 ## Publicar una versión nueva
 
-1. Sube la versión en `package.json` (p. ej. `0.3.1`). El manifiesto la toma de ahí.
-2. Genera el zip con `npm run zip` (o etiqueta `vX.Y.Z` y usa el de la release de GitHub).
-3. En el [panel de desarrollador](https://chrome.google.com/webstore/devconsole), abre MindSharpener → **Paquete** → **Subir paquete nuevo** y elige el zip.
-4. Si cambian permisos, funciones o la interfaz, actualiza aquí la descripción, la justificación de permisos y las capturas, y cópialas también en el panel.
-5. **Enviar a revisión.** Los usuarios reciben la actualización solos cuando se aprueba.
+1. Sube la versión en `package.json`. El manifiesto la toma de ahí.
+2. Si cambian permisos, funciones o la interfaz, actualiza aquí la descripción, la justificación de permisos y las capturas, y cópialas también en los paneles de las tiendas: el envío automático solo manda el paquete.
+3. Fusiona en `main` y etiqueta: `git tag -a v0.6.0 -m "MindSharpener v0.6.0"` y `git push origin v0.6.0`.
+4. GitHub crea la release con los zip. Si están las claves de abajo, los envía a revisión en las dos tiendas; se sigue en la pestaña *Actions*.
 
-## Notas de la versión 0.5.0
+Sin claves, súbelos a mano desde la release: en el [panel de Chrome](https://chrome.google.com/webstore/devconsole), **Paquete** → **Subir paquete nuevo** → **Enviar a revisión**; en Firefox, el apartado *Versiones nuevas* del final.
 
-No hay permisos nuevos. Al subirla, actualiza las dos descripciones (ya incluyen la pausa consciente).
+## Claves para el envío automático (una sola vez)
+
+Se guardan en GitHub: **Settings → Secrets and variables → Actions → New repository secret**. No las pongas en ningún archivo del proyecto. Mientras no estén, el envío automático no hace nada.
+
+**Firefox**
+
+1. Genera las credenciales en https://addons.mozilla.org/developers/addon/api/key/.
+2. Guarda el emisor de JWT como `FIREFOX_JWT_ISSUER` y el secreto como `FIREFOX_JWT_SECRET`.
+
+**Chrome** ([documentación](https://developer.chrome.com/docs/webstore/service-accounts))
+
+1. En https://console.cloud.google.com crea un proyecto, busca «Chrome Web Store API» y actívala.
+2. Crea una cuenta de servicio, sin permisos, y en ella una clave de tipo JSON. Se descarga un archivo.
+3. En el [panel de desarrollador](https://chrome.google.com/webstore/devconsole), sección **Cuenta**, añade el correo de la cuenta de servicio.
+4. Guarda el contenido completo del archivo como `CHROME_SERVICE_ACCOUNT_JSON` y borra el archivo.
+5. Guarda tu ID de editor como `CHROME_PUBLISHER_ID`.
+
+**Probarlas:** con esto ya en `main`, **Actions → Tiendas → Run workflow**, con una etiqueta que exista y el simulacro marcado. Comprueba las claves sin subir nada.
+
+## Notas de la versión 0.6.0
+
+No hay permisos nuevos. La 0.5.0 no llegó a subirse, así que estas notas la incluyen. Actualiza en los paneles las dos descripciones, las justificaciones de `storage` y `notifications` y todas las capturas.
 
 ```
-Novedades de la 0.5.0
-• Pausa consciente: fuera de las sesiones y horarios, las webs que elijas te preguntan a qué vienes antes de dejarte entrar. Esperas unos segundos, escribes tu intención y eliges 1, 5 o 15 minutos.
-• Al acabar el tiempo, la web se vuelve a cerrar y te pregunta si hiciste lo que ibas a hacer.
-• Límite diario opcional por web.
+Novedades de la 0.6.0
+• Nuevo diseño: un lápiz que se gasta mientras te concentras y cuya viruta cierra el anillo.
+• Pausa consciente: fuera de las sesiones, las webs que elijas te preguntan a qué vienes antes de dejarte entrar, y se cierran al acabar el tiempo que pediste. Con límite diario opcional.
+• Al terminar una sesión te pregunta si has acabado la tarea. Si no, sigues con ella con un clic.
+• Aviso 5 minutos antes de que empiece un horario.
+• Ajustes más claros, con una sección cada vez.
+• Firefox: el icono muestra los minutos que quedan y se corrige el error al pedir un pase.
 ```
 
 ```
-What's new in 0.5.0
-• Mindful pause: outside sessions and schedules, the sites you choose ask what you came for before letting you in. Wait a few seconds, write your intention and pick 1, 5 or 15 minutes.
-• When the time is up, the site closes again and asks whether you did what you came for.
-• Optional daily limit per site.
+What's new in 0.6.0
+• New look: a pencil that wears down while you focus, with a shaving that closes the ring.
+• Mindful pause: outside sessions, the sites you choose ask what you came for before letting you in, and close when the time you asked for is up. Optional daily limit.
+• When a session ends, it asks whether you finished your task. If not, you carry on with one click.
+• A heads-up 5 minutes before a schedule starts.
+• Clearer settings, one section at a time.
+• Firefox: the icon shows the minutes left, and asking for a pass no longer fails.
 ```
 
 ## Primera publicación (ya hecha)
@@ -66,8 +92,9 @@ FUNCIONES
 • Lista negra (bloquea solo algunas webs) o lista blanca (bloquea todo menos lo que necesitas).
 • Categorías: añade de golpe redes sociales, vídeo, noticias, compras, juegos o apuestas.
 • Clic derecho «Bloquear esta web»: bloquea la página o el enlace en el que estás, sin ir a Ajustes.
-• Horarios: el bloqueo se activa solo, por ejemplo de lunes a viernes de 9:00 a 13:00.
+• Horarios: el bloqueo se activa solo, por ejemplo de lunes a viernes de 9:00 a 13:00, y te avisa 5 minutos antes.
 • Pomodoro: descansos cortos y largos encadenados, con avisos.
+• Tu tarea, hasta el final: al acabar la sesión te pregunta si la has terminado, y si no, sigues con un clic.
 • Redes sociales sin distracciones: en YouTube bloquea los Shorts y oculta el inicio, las recomendaciones y los comentarios. En Instagram, X, Reddit, Facebook y LinkedIn quita el feed, los Reels, Explorar o las tendencias (experimental).
 • Panel lateral: deja la sesión a la vista junto a la web en la que trabajas.
 • Fricción para rendirte: elige qué cuesta terminar antes de tiempo (confirmar, esperar, escribir una frase incómoda o modo estricto).
@@ -95,8 +122,9 @@ FEATURES
 • Blocklist (block only some sites) or allowlist (block everything except what you need).
 • Categories: add social media, video, news, shopping, games or gambling in one click.
 • Right-click “Block this site”: block the page or link you're on without opening Settings.
-• Schedules: blocking turns on by itself, e.g. Monday to Friday from 9:00 to 13:00.
+• Schedules: blocking turns on by itself, e.g. Monday to Friday from 9:00 to 13:00, with a heads-up 5 minutes before.
 • Pomodoro: chained short and long breaks, with notifications.
+• Your task, all the way: when a session ends it asks whether you finished, and if not you carry on with one click.
 • Distraction-free social media: on YouTube, block Shorts and hide the home feed, recommendations and comments. On Instagram, X, Reddit, Facebook and LinkedIn, remove the feed, Reels, Explore or trends (experimental).
 • Side panel: keep your session in view next to the site you are working on.
 • Friction to quit: choose what it takes to end early (confirm, wait, type an uncomfortable phrase, or strict mode).
@@ -125,9 +153,9 @@ MindSharpener helps users stay focused by blocking distracting websites during f
 | Permiso | Justificación |
 |---|---|
 | `declarativeNetRequest` | `Core feature: redirects the websites on the user's block lists to the extension's focus page during focus sessions and schedules. Rules are built only from the user's own lists.` |
-| `storage` | `Stores the user's profiles, block/allow lists, schedules, settings, the current session, open mindful pauses and daily totals (focus minutes, sessions, blocked attempts) locally. Nothing is sent anywhere.` |
+| `storage` | `Stores the user's profiles, block/allow lists, schedules, settings, the current session and its task, open mindful pauses and daily totals (focus minutes, sessions, blocked attempts) locally. Nothing is sent anywhere.` |
 | `alarms` | `Ends focus sessions, breaks, temporary passes, mindful pauses and schedules on time, even if the service worker was stopped.` |
-| `notifications` | `Tells the user when a focus session or a break has finished, and confirms when a site was blocked from the context menu.` |
+| `notifications` | `Tells the user when a focus session or a break has finished (and asks whether the task is done) or when one of their schedules is about to start, and confirms when a site was blocked from the context menu.` |
 | `contextMenus` | `Adds "Block this site" to the right-click menu (page, link and toolbar icon). When the user clicks it, the domain of that page or link is added to the chosen block list. Nothing else is read or stored.` |
 | `sidePanel` | `Shows the extension's own focus timer and session controls in the browser side panel, so the user can keep the session in view while working. It does not access any website.` |
 | Host permission `<all_urls>` | `The user can block any website, so redirect rules must be able to apply to any URL. On youtube.com a content script hides Shorts, the home feed, recommendations and comments when the user enables those options. On instagram.com, x.com, reddit.com, facebook.com and linkedin.com a content script hides the feed, Reels, Explore or trends when the user enables those options; it only checks the page path and never reads posts or messages. When a temporary pass or a mindful pause expires, open tabs on that site are reloaded so the block applies again. No page content or browsing data is read, stored or transmitted.` |

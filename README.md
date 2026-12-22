@@ -135,6 +135,8 @@ public/_locales/       # nombre y descripción de la extensión por idioma
 - [x] Fase 3a: publicación en la [Chrome Web Store](https://chromewebstore.google.com/detail/mindsharpener/abiinaokmjcbkhkgmfbmgienkljkkaml)
 - [x] Fase 3b: publicación en [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/mindsharpener/)
 - [x] v0.4: rediseño, panel lateral y redes sociales sin feed
+- [x] v0.5: pausa consciente
+- [x] v0.6: rediseño del lápiz, pregunta al terminar la tarea y aviso antes de los horarios
 - [ ] Fase 4: modo estricto con políticas del navegador
 
 ## Licencia

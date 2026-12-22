@@ -88,6 +88,11 @@ body {
   }
 }
 
+::selection {
+  background: #3b7a69;
+  color: var(--color-paper);
+}
+
 input::placeholder {
   color: #87a297;
 }
