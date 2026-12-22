@@ -81,7 +81,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = `${t('settings')} · MindSharpener`;
+    document.title = `${t('settings')} - MindSharpener`;
   }, [t]);
 
   const ready = !!(
@@ -96,20 +96,20 @@ export default function App() {
   const active = useActiveSection(NAV_IDS, ready);
 
   if (!ready || !settings || !profiles || !schedules || !state || !stats || !history) {
-    return <div className="min-h-screen glow-idle" />;
+    return <div className="min-h-screen" />;
   }
   const locked = state.active;
   const activeIds = state.active ? (state.profileIds ?? []) : [];
 
   return (
-    <div className="min-h-screen glow-idle">
+    <div className="min-h-screen">
       <div className="max-w-5xl mx-auto px-5 md:px-8 md:grid md:grid-cols-[200px_minmax(0,1fr)] md:gap-14">
         <aside className="md:sticky md:top-0 md:h-screen md:py-12 pt-10 pb-6 flex flex-col gap-8">
           <header className="flex flex-col gap-1.5">
-            <span className="text-[17px] font-medium tracking-tight">
-              Mind<span className="text-edge">Sharpener</span>
+            <span className="flex items-center gap-2.5 font-display text-[22px] leading-none">
+              <img src="/icon/48.png" width={28} height={28} alt="" />
+              MindSharpener
             </span>
-            <span className="eyebrow text-muted">{t('settings')}</span>
           </header>
 
           <nav aria-label={t('navLabel')}>
@@ -121,17 +121,12 @@ export default function App() {
                     <a
                       href={`#${n.id}`}
                       aria-current={current ? 'location' : undefined}
-                      className={`flex items-center gap-2.5 h-8 md:h-9 rounded-full px-3 text-[13px] whitespace-nowrap transition-colors ${
+                      className={`flex items-center gap-2.5 h-9 rounded-full px-3.5 text-base whitespace-nowrap transition-colors ${
                         current
-                          ? 'bg-white/[0.08] text-paper'
+                          ? 'bg-white/10 text-paper'
                           : 'text-soft hover:text-paper hover:bg-white/[0.04]'
                       }`}
                     >
-                      <span
-                        className={`hidden md:block size-1.5 rounded-full transition-colors ${
-                          current ? 'bg-edge' : 'bg-white/15'
-                        }`}
-                      />
                       {t(n.label)}
                     </a>
                   </li>
@@ -140,7 +135,7 @@ export default function App() {
             </ul>
           </nav>
 
-          <p className="hidden md:block mt-auto text-xs leading-relaxed text-muted">{t('tagline')}</p>
+          <p className="hidden md:block mt-auto text-sm leading-relaxed text-soft">{t('tagline')}</p>
         </aside>
 
         <main className="flex flex-col gap-16 pb-24 md:py-12">
@@ -178,7 +173,7 @@ export default function App() {
             </div>
           </Section>
 
-          <p className="md:hidden text-xs leading-relaxed text-muted">{t('tagline')}</p>
+          <p className="md:hidden text-sm leading-relaxed text-soft">{t('tagline')}</p>
         </main>
       </div>
     </div>

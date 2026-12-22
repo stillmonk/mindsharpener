@@ -181,7 +181,7 @@ export function Backup({ locked, t }: { locked: boolean; t: T }) {
           }}
         />
       </div>
-      {message && <p className="text-[13px] text-soft">{message}</p>}
+      {message && <p className="text-soft">{message}</p>}
     </SubSection>
   );
 }

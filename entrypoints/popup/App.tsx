@@ -25,12 +25,16 @@ import { dayKey, streak } from '@/lib/policy';
 import { useNow, useSettings, useStorageItem, useT } from '@/lib/hooks';
 import type { ResolvedLang, T } from '@/lib/i18n';
 import { FrictionGate, ghostBtn, primaryPill } from '@/components/FrictionGate';
-import { Ring } from '@/components/Ring';
+import { Digits, FocusDial } from '@/components/FocusDial';
+import { Pencil } from '@/components/Pencil';
+import { waveCount } from '@/lib/pencil';
 import { dayInsight } from '@/lib/insight';
 
 const DURATIONS = [25, 50, 90];
-const EDGE = 'var(--color-edge)';
-const CALM = 'var(--color-calm)';
+/** Ancho útil del popup: 320 px menos los márgenes. */
+const INNER = 276;
+/** El anillo de la sesión: caben él y el lápiz entero en el popup. */
+const DIAL = { r: 92, width: 15, pencil: { height: 24, room: 154 } };
 
 /** Lo que se ve del día: minutos, objetivo, racha y sesiones. */
 interface Day {
@@ -54,7 +58,7 @@ export default function App({ panel = false }: { panel?: boolean }) {
   }, []);
 
   if (rawSession === undefined || !state || !profiles || !history || !settings) {
-    return <div className={panel ? 'w-full min-h-screen glow-idle' : 'w-80 h-[560px] glow-idle'} />;
+    return <div className={panel ? 'w-full min-h-screen glow-popup' : 'w-80 h-[560px] glow-popup'} />;
   }
 
   const session = rawSession ? normalizeSession(rawSession) : null;
@@ -74,19 +78,30 @@ export default function App({ panel = false }: { panel?: boolean }) {
     shownProfile ? profileSummary(shownProfile, t) : '',
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
-  const kind = session?.kind ?? 'idle';
-  const glow = kind === 'focus' ? 'glow-focus' : kind === 'break' ? 'glow-break' : 'glow-idle';
+  const scheduled =
+    state.source === 'schedule' && state.until
+      ? t('scheduleUntil', { name: state.scheduleName ?? '', time: formatClock(state.until, lang) })
+      : undefined;
 
   return (
-    <div className={`${panel ? 'w-full min-h-screen' : 'w-80'} ${glow} transition-colors`}>
-      <div className={`${panel ? 'max-w-md mx-auto' : ''} px-[22px] py-5 flex flex-col gap-5`}>
+    <div className={`${panel ? 'w-full min-h-screen' : 'w-80'} glow-popup`}>
+      <div className={`${panel ? 'max-w-md mx-auto' : ''} px-[22px] py-5 flex flex-col gap-3`}>
         <header className="flex items-center justify-between gap-3">
           {session ? (
-            <StatusLabel kind={session.kind} t={t} cycle={session.cycle} />
+            <Heading
+              title={session.kind === 'focus' ? t('inFocus') : t('onBreak')}
+              detail={
+                session.kind === 'break'
+                  ? t('thenSession', { n: session.cycle + 1 })
+                  : session.cycle > 1
+                    ? t('sessionN', { n: session.cycle })
+                    : undefined
+              }
+            />
           ) : (
-            <Greeting now={now} lang={lang} t={t} />
+            <Greeting now={now} streakDays={day.streakDays} lang={lang} t={t} />
           )}
           <div className="flex items-center gap-1">
             {!panel && <PinButton t={t} />}
@@ -98,35 +113,23 @@ export default function App({ panel = false }: { panel?: boolean }) {
           </div>
         </header>
 
-        {state.source === 'schedule' && state.until && (
-          <div className="rounded-2xl bg-edge/10 px-4 py-3 text-sm">
-            <div className="text-edge font-medium">{t('scheduleActive')}</div>
-            <div className="text-soft text-xs mt-0.5">
-              {t('scheduleUntil', {
-                name: state.scheduleName ?? '',
-                time: formatClock(state.until, lang),
-              })}
-            </div>
-          </div>
-        )}
-
         {session?.kind === 'focus' ? (
           <FocusView
             session={session}
             now={now}
             settings={settings}
             day={day}
-            profileLine={profileLine}
+            profileLine={scheduled ?? profileLine}
             lang={lang}
             t={t}
           />
         ) : session?.kind === 'break' ? (
-          <BreakView session={session} now={now} t={t} />
+          <BreakView session={session} now={now} blocking={state.active} t={t} />
         ) : (
           <>
-            <DayOverview day={day} t={t} />
+            <DayOverview day={day} notice={scheduled} t={t} />
             <StartForm profiles={profiles} selected={shownProfile} onSelect={setPickedId} t={t} />
-            <footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-muted">
+            <footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] text-soft">
               <span>{shownProfile ? profileSummary(shownProfile, t) : ''}</span>
               <ShortcutHint t={t} />
             </footer>
@@ -146,31 +149,37 @@ function profileSummary(p: Profile, t: T): string {
   return p.blocklist.length === 1 ? t('footerSitesOne') : t('footerSites', { n: p.blocklist.length });
 }
 
-function Greeting({ now, lang, t }: { now: number; lang: ResolvedLang; t: T }) {
-  const date = new Date(now);
-  const h = date.getHours();
-  const greet = h >= 6 && h < 13 ? 'greetMorning' : h >= 13 && h < 21 ? 'greetAfternoon' : 'greetEvening';
+/** Cabecera: qué pasa ahora y un dato corto debajo. */
+function Heading({ title, detail }: { title: string; detail?: string }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="eyebrow text-muted">
-        {date.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'short' })}
-      </span>
-      <span className="text-[17px] font-medium">{t(greet)}</span>
+    <div className="flex flex-col justify-center min-h-10 leading-tight">
+      <span className="text-[17px] font-semibold">{title}</span>
+      {detail && <span className="text-[15px] text-soft">{detail}</span>}
     </div>
   );
 }
 
-function StatusLabel({ kind, cycle, t }: { kind: 'focus' | 'break'; cycle: number; t: T }) {
-  const focus = kind === 'focus';
-  return (
-    <span
-      className={`eyebrow flex items-center gap-2 tracking-[0.16em] ${focus ? 'text-edge' : 'text-calm'}`}
-    >
-      <span className={`size-1.5 rounded-full ${focus ? 'bg-edge' : 'bg-calm'}`} />
-      {focus ? t('inFocus') : t('onBreak')}
-      {cycle > 1 || !focus ? ` · ${t('sessionN', { n: cycle })}` : ''}
-    </span>
-  );
+function Greeting({
+  now,
+  streakDays,
+  lang,
+  t,
+}: {
+  now: number;
+  streakDays: number;
+  lang: ResolvedLang;
+  t: T;
+}) {
+  const date = new Date(now);
+  const h = date.getHours();
+  const greet = h >= 6 && h < 13 ? 'greetMorning' : h >= 13 && h < 21 ? 'greetAfternoon' : 'greetEvening';
+  const detail =
+    streakDays === 1
+      ? t('streakChipOne')
+      : streakDays > 1
+        ? t('streakChip', { n: streakDays })
+        : date.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' });
+  return <Heading title={t(greet)} detail={detail[0]!.toUpperCase() + detail.slice(1)} />;
 }
 
 function IconButton({
@@ -187,7 +196,7 @@ function IconButton({
       onClick={onClick}
       title={label}
       aria-label={label}
-      className="size-9 rounded-full bg-white/5 text-soft hover:text-paper hover:bg-white/10 flex items-center justify-center transition-colors"
+      className="size-9 rounded-full bg-white/8 text-soft hover:text-paper hover:bg-white/15 flex items-center justify-center transition-colors"
     >
       <svg
         width="15"
@@ -206,13 +215,11 @@ function IconButton({
   );
 }
 
-/** El anillo del día: minutos de foco frente al objetivo, con una frase que lo explica. */
-function DayOverview({ day, t }: { day: Day; t: T }) {
-  const { minutes, goal, streakDays, sessions } = day;
-  const insight = dayInsight(minutes, goal, t);
-
+/** El día: la viruta crece hasta cerrar el anillo del objetivo, con una frase que lo explica. */
+function DayOverview({ day, notice, t }: { day: Day; notice?: string; t: T }) {
+  const { minutes, goal } = day;
   return (
-    <section className="flex flex-col items-center gap-3.5">
+    <section className="flex flex-col items-center gap-3">
       <div
         role={goal > 0 ? 'progressbar' : undefined}
         aria-valuemin={goal > 0 ? 0 : undefined}
@@ -220,31 +227,16 @@ function DayOverview({ day, t }: { day: Day; t: T }) {
         aria-valuenow={goal > 0 ? Math.min(minutes, goal) : undefined}
         aria-label={t('dailyGoal')}
       >
-        <Ring size={156} stroke={5} progress={goal > 0 ? minutes / goal : 0} color={EDGE}>
-          <span className="text-[10px] tracking-[0.16em] uppercase text-muted">{t('focusTodayLabel')}</span>
-          <span className="text-[34px] font-light tracking-tight tabular leading-tight">
-            {formatMinutes(minutes)}
-          </span>
+        <FocusDial r={73} width={12} progress={goal > 0 ? minutes / goal : 0} waves={waveCount(goal)}>
+          <span className="font-display font-light text-[26px] leading-tight">{formatMinutes(minutes)}</span>
           {goal > 0 && (
-            <span className="text-xs text-muted">{t('ofGoal', { goal: formatMinutes(goal) })}</span>
+            <span className="text-sm text-soft">{t('ofGoalToday', { goal: formatMinutes(goal) })}</span>
           )}
-        </Ring>
+        </FocusDial>
       </div>
-      <p className="text-[13px] leading-relaxed text-center text-[#c3cad5] max-w-[250px]">{insight}</p>
-      {(streakDays > 0 || sessions > 0) && (
-        <div className="flex gap-2 text-[11px]">
-          {streakDays > 0 && (
-            <span className="rounded-full px-2.5 py-1 bg-edge/12 text-edge">
-              {streakDays === 1 ? t('streakChipOne') : t('streakChip', { n: streakDays })}
-            </span>
-          )}
-          {sessions > 0 && (
-            <span className="rounded-full px-2.5 py-1 bg-white/6 text-soft">
-              {sessions === 1 ? t('sessionsChipOne') : t('sessionsChip', { n: sessions })}
-            </span>
-          )}
-        </div>
-      )}
+      <p className="text-[15px] leading-snug text-center text-soft">
+        {notice ? `${t('scheduleActive')}: ${notice}` : dayInsight(minutes, goal, t)}
+      </p>
     </section>
   );
 }
@@ -270,13 +262,13 @@ function StartForm({
   const canStart = profileBlocksSomething(selected);
 
   const segment = (active: boolean) =>
-    `h-9 rounded-full text-[13px] transition-colors ${
-      active ? 'bg-white/12 text-paper font-medium' : 'text-soft hover:text-paper'
+    `h-10 rounded-full text-[15px] transition-colors ${
+      active ? 'bg-white/12 text-paper font-semibold' : 'text-soft hover:text-paper'
     }`;
 
   return (
     <form
-      className="flex flex-col gap-3.5"
+      className="flex flex-col gap-2.5"
       onSubmit={(e) => {
         e.preventDefault();
         if (!valid || !canStart || !selected) return;
@@ -284,17 +276,15 @@ function StartForm({
         startFocus(effective, task, selected.id);
       }}
     >
-      <label className="flex flex-col gap-1.5">
-        <span className="eyebrow text-muted">{t('nextSession')}</span>
-        <input
-          autoFocus
-          value={task}
-          onChange={(e) => setTask(e.target.value)}
-          placeholder={t('whatWorkOn')}
-          maxLength={80}
-          className="bg-white/[0.04] border border-white/[0.08] rounded-2xl px-3.5 py-3 text-sm outline-none focus:border-edge/60 transition-colors"
-        />
-      </label>
+      <input
+        autoFocus
+        value={task}
+        onChange={(e) => setTask(e.target.value)}
+        placeholder={t('whatWorkOn')}
+        aria-label={t('whatWorkOn')}
+        maxLength={80}
+        className="bg-transparent border-b border-soft/50 focus:border-paper py-1 text-center font-display font-light text-[23px] leading-tight outline-none transition-colors"
+      />
 
       {profiles.length > 1 && (
         <div role="group" aria-label={t('profile')} className="flex flex-wrap gap-1.5">
@@ -304,10 +294,10 @@ function StartForm({
               key={p.id}
               onClick={() => onSelect(p.id)}
               aria-pressed={selected?.id === p.id}
-              className={`h-8 px-3.5 rounded-full text-[13px] border transition-colors ${
+              className={`h-8 px-3.5 rounded-full text-[15px] border transition-colors ${
                 selected?.id === p.id
-                  ? 'border-edge/50 bg-edge/10 text-edge'
-                  : 'border-white/[0.08] text-soft hover:text-paper'
+                  ? 'border-paper/60 bg-white/10 text-paper'
+                  : 'border-white/12 text-soft hover:text-paper'
               }`}
             >
               {p.name}
@@ -316,11 +306,10 @@ function StartForm({
         </div>
       )}
 
-      <div
-        role="group"
-        aria-label={t('duration')}
-        className="grid grid-cols-4 gap-1 p-1 rounded-full bg-white/[0.04]"
-      >
+      {/* Cuanto más larga la sesión, más largo el lápiz. */}
+      <Pencil length={56 + (INNER - 56) * Math.min(1, (valid ? effective : 0) / 90)} height={18} />
+
+      <div role="group" aria-label={t('duration')} className="grid grid-cols-4 gap-1 -mt-1">
         {DURATIONS.map((d) => (
           <button
             type="button"
@@ -332,7 +321,7 @@ function StartForm({
             }}
             className={segment(!customMode && minutes === d)}
           >
-            {d} m
+            {d} min
           </button>
         ))}
         {customMode ? (
@@ -343,7 +332,7 @@ function StartForm({
             placeholder={t('minutesShort')}
             inputMode="numeric"
             aria-label={t('customMinutes')}
-            className="h-9 w-full min-w-0 rounded-full bg-white/12 text-center text-[13px] text-paper outline-none"
+            className="h-10 w-full min-w-0 rounded-full bg-white/12 text-center text-[15px] text-paper outline-none"
           />
         ) : (
           <button type="button" onClick={() => setCustomMode(true)} className={segment(false)}>
@@ -352,36 +341,11 @@ function StartForm({
         )}
       </div>
 
-      <button type="submit" disabled={!valid || !canStart} className={`${primaryPill} h-12 text-sm`}>
+      <button type="submit" disabled={!valid || !canStart} className={`${primaryPill} h-12`}>
         {t('startFocus')}
       </button>
-      {!canStart && <p className="text-xs text-muted -mt-1.5 text-center">{t('addSitesFirst')}</p>}
+      {!canStart && <p className="text-sm text-soft text-center">{t('addSitesFirst')}</p>}
     </form>
-  );
-}
-
-/** Cuenta atrás dentro del anillo; el arco avanza con el tiempo transcurrido. */
-function Countdown({
-  session,
-  now,
-  color,
-  caption,
-}: {
-  session: FocusSession;
-  now: number;
-  color: string;
-  caption: string;
-}) {
-  const remaining = session.endsAt - now;
-  const total = session.endsAt - session.startedAt;
-  const progress = total > 0 ? 1 - remaining / total : 1;
-  return (
-    <Ring size={224} progress={progress} color={color}>
-      <span className="text-[56px] font-light tracking-tighter tabular leading-none" role="timer">
-        {formatRemaining(remaining)}
-      </span>
-      <span className="text-xs text-muted mt-1.5">{caption}</span>
-    </Ring>
   );
 }
 
@@ -403,76 +367,100 @@ function FocusView({
   t: T;
 }) {
   const { minutes, goal, streakDays, sessions } = day;
+  const [ending, setEnding] = useState(false);
+  const total = session.endsAt - session.startedAt;
+  const remaining = session.endsAt - now;
   return (
-    <div className="flex flex-col gap-5">
-      <section className="flex flex-col items-center gap-4 pt-2">
-        <Countdown
-          session={session}
-          now={now}
-          color={EDGE}
-          caption={t('endsAt', { time: formatClock(session.endsAt, lang) })}
-        />
-        <div className="flex flex-col items-center gap-1 text-center">
-          {session.task && <span className="text-[15px] font-medium">{session.task}</span>}
-          {profileLine && <span className="text-xs text-muted">{profileLine}</span>}
-        </div>
-      </section>
-
-      <div className="grid grid-cols-2 gap-2">
-        <StatCard label={t('today')} value={formatMinutes(minutes)}>
-          {goal > 0 && (
-            <div className="h-[3px] rounded-full bg-white/8 overflow-hidden">
-              <div className="h-full rounded-full bg-edge" style={{ width: `${Math.min(1, minutes / goal) * 100}%` }} />
-            </div>
+    <div className="flex flex-col gap-4">
+      <section className="flex flex-col items-center gap-4 pt-1">
+        <FocusDial
+          {...DIAL}
+          progress={total > 0 ? 1 - remaining / total : 1}
+          waves={waveCount(total / 60_000)}
+        >
+          <Countdown remaining={remaining} />
+          <span className="text-sm text-soft mt-1">
+            {t('endsAt', { time: formatClock(session.endsAt, lang) })}
+          </span>
+        </FocusDial>
+        <div className="flex flex-col items-center gap-0.5 text-center max-w-full">
+          {session.task && (
+            <span className="text-[17px] font-semibold leading-snug [overflow-wrap:anywhere]">{session.task}</span>
           )}
-        </StatCard>
-        {streakDays > 0 ? (
-          <StatCard
-            label={t('statStreak')}
-            value={streakDays === 1 ? t('streakDay') : t('streakDays', { n: streakDays })}
-          >
-            {goal > 0 && <span className="text-[11px] text-muted">{t('goalLine', { goal: formatMinutes(goal) })}</span>}
-          </StatCard>
-        ) : (
-          <StatCard label={t('statSessions')} value={String(sessions)} />
-        )}
-      </div>
-
-      <EndEarly settings={settings} t={t} />
-    </div>
-  );
-}
-
-function StatCard({ label, value, children }: { label: string; value: string; children?: ReactNode }) {
-  return (
-    <div className="rounded-2xl bg-white/[0.04] px-3.5 py-3 flex flex-col gap-1 min-w-0">
-      <span className="text-[10px] tracking-[0.14em] uppercase text-muted truncate">{label}</span>
-      <span className="text-lg tabular">{value}</span>
-      {children}
-    </div>
-  );
-}
-
-function BreakView({ session, now, t }: { session: FocusSession; now: number; t: T }) {
-  return (
-    <div className="flex flex-col gap-6">
-      <section className="flex flex-col items-center gap-4 pt-2">
-        <Countdown
-          session={session}
-          now={now}
-          color={CALM}
-          caption={t('thenSession', { n: session.cycle + 1 })}
-        />
-        <div className="flex flex-col items-center gap-1.5 text-center max-w-[270px]">
-          <span className="text-[15px] font-medium">{t('breakTitle')}</span>
-          <span className="text-[13px] leading-relaxed text-soft">{t('breakDesc')}</span>
+          {profileLine && <span className="text-[15px] text-soft">{profileLine}</span>}
         </div>
       </section>
-      <div className="grid grid-cols-2 gap-2">
-        <button onClick={() => skipBreak()} className={`${primaryPill} h-12 px-2 text-[13px] whitespace-nowrap`}>
+
+      {/* Al terminar antes, estos datos dejan sitio a la frase o la espera. */}
+      {!ending && (
+        <div className="grid grid-cols-2 gap-3 text-center">
+          <Figure
+            value={formatMinutes(minutes)}
+            label={goal > 0 ? t('todayOfGoal', { goal: formatMinutes(goal) }) : t('today').toLowerCase()}
+          />
+          {streakDays > 0 ? (
+            <Figure
+              value={streakDays === 1 ? t('streakDay') : t('streakDays', { n: streakDays })}
+              label={t('streakLabel')}
+            />
+          ) : (
+            <Figure value={String(sessions)} label={t('statSessions').toLowerCase()} />
+          )}
+        </div>
+      )}
+
+      <EndEarly settings={settings} open={ending} setOpen={setEnding} t={t} />
+    </div>
+  );
+}
+
+function Countdown({ remaining }: { remaining: number }) {
+  const value = formatRemaining(remaining);
+  return <Digits value={value} className={`font-extralight ${value.length > 5 ? 'text-[38px]' : 'text-[52px]'}`} />;
+}
+
+function Figure({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="flex flex-col min-w-0">
+      <span className="font-display font-light text-2xl leading-tight">{value}</span>
+      <span className="text-sm text-soft">{label}</span>
+    </div>
+  );
+}
+
+/** En el descanso no se afila nada: una línea fina, y el próximo lápiz esperando. */
+function BreakView({
+  session,
+  now,
+  blocking,
+  t,
+}: {
+  session: FocusSession;
+  now: number;
+  /** Un horario puede seguir bloqueando durante el descanso. */
+  blocking: boolean;
+  t: T;
+}) {
+  const total = session.endsAt - session.startedAt;
+  const remaining = session.endsAt - now;
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="flex flex-col items-center gap-4 pt-1">
+        <FocusDial r={DIAL.r} width={DIAL.width} progress={total > 0 ? 1 - remaining / total : 1} calm>
+          <Countdown remaining={remaining} />
+          <span className="text-sm text-soft mt-1">{t('remainingLabel')}</span>
+        </FocusDial>
+        <Pencil length={INNER} height={20} />
+        <div className="flex flex-col items-center gap-0.5 text-center">
+          <span className="text-[17px] font-semibold">{t('breakTitle')}</span>
+          <span className="text-[15px] leading-snug text-soft">{t(blocking ? 'breakScheduled' : 'breakDesc')}</span>
+        </div>
+      </section>
+      <div className="grid grid-cols-1 gap-2.5">
+        <button onClick={() => skipBreak()} className={`${primaryPill} h-12`}>
           {t('skipBreak')}
         </button>
-        <button onClick={() => stopSession()} className={`${ghostBtn} h-12`}>
+        <button onClick={() => stopSession()} className={ghostBtn}>
           {t('stop')}
         </button>
       </div>
@@ -481,11 +469,19 @@ function BreakView({ session, now, t }: { session: FocusSession; now: number; t:
 }
 
 /** Botón de terminar antes de tiempo con la fricción elegida en Ajustes. */
-function EndEarly({ settings, t }: { settings: Settings; t: T }) {
-  const [open, setOpen] = useState(false);
-
+function EndEarly({
+  settings,
+  open,
+  setOpen,
+  t,
+}: {
+  settings: Settings;
+  open: boolean;
+  setOpen: (v: boolean) => void;
+  t: T;
+}) {
   if (settings.friction === 'locked') {
-    return <p className="text-xs text-muted text-center">{t('strictNoEnd')}</p>;
+    return <p className="text-sm text-soft text-center">{t('strictNoEnd')}</p>;
   }
 
   if (!open) {
@@ -501,7 +497,7 @@ function EndEarly({ settings, t }: { settings: Settings; t: T }) {
       settings={settings}
       purpose="end"
       confirmLabel={t('endSession')}
-      confirmClass="rounded-full bg-red-500/80 text-paper h-11 px-3 text-sm font-medium hover:bg-red-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+      confirmClass="rounded-full bg-red-700 text-white h-11 px-3 text-[15px] font-semibold hover:bg-red-600 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
       onConfirm={() => stopSession()}
       onCancel={() => setOpen(false)}
       t={t}

@@ -36,3 +36,15 @@ export function useT(): { t: T; lang: ResolvedLang } {
   }, [lang]);
   return useMemo(() => ({ t: makeT(lang), lang }), [lang]);
 }
+
+/** Tamaño de la ventana, al día si cambia. */
+export function useViewport(): { width: number; height: number } {
+  const read = () => ({ width: window.innerWidth, height: window.innerHeight });
+  const [size, setSize] = useState(read);
+  useEffect(() => {
+    const update = () => setSize(read());
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+  return size;
+}

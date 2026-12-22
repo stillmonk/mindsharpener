@@ -16,7 +16,6 @@ import {
   Notice,
   Section,
   SubSection,
-  card,
   choice,
   dangerBtn,
   ghostBtn,
@@ -101,7 +100,7 @@ export function ProfilesSection({
           >
             {p.name}
             {activeIds.includes(p.id) && (
-              <span className="h-1.5 w-1.5 rounded-full bg-edge" title={t('inUse')} />
+              <span className="text-soft">({t('inUse').toLowerCase()})</span>
             )}
           </button>
         ))}
@@ -111,7 +110,7 @@ export function ProfilesSection({
               setEditing('new');
               setName('');
             }}
-            className="shrink-0 h-9 rounded-full border border-dashed border-white/15 px-4 text-[13px] text-muted hover:text-paper hover:border-white/30 transition-colors"
+            className="shrink-0 h-9 rounded-full border border-dashed border-white/15 px-4 text-[15px] text-soft hover:text-paper hover:border-white/40 transition-colors"
           >
             + {t('newProfile')}
           </button>
@@ -141,10 +140,10 @@ export function ProfilesSection({
         </form>
       )}
 
-      <div className={`${card} flex flex-col gap-6 p-5 sm:p-6`}>
+      <div className="flex flex-col gap-6 pt-2">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-xl font-light tracking-tight truncate">{selected.name}</h3>
-          <div className="flex gap-4 text-xs shrink-0">
+          <h3 className="font-display font-light text-[28px] leading-tight truncate">{selected.name}</h3>
+          <div className="flex gap-4 shrink-0">
             <button
               onClick={() => {
                 setEditing('rename');
@@ -176,10 +175,10 @@ export function ProfilesSection({
               onClick={() => update({ mode: m.value })}
               className={choice(selected.mode === m.value)}
             >
-              <div className={`text-sm font-medium ${selected.mode === m.value ? 'text-edge' : ''}`}>
+              <div className="font-semibold">
                 {m.title}
               </div>
-              <div className="text-xs text-muted mt-0.5">{m.desc}</div>
+              <div className="text-[15px] text-soft leading-snug mt-0.5">{m.desc}</div>
             </button>
           ))}
         </div>
@@ -218,7 +217,7 @@ export function ProfilesSection({
 }
 
 /** Webs que se ven con la lista plegada. */
-const LIST_PREVIEW = 6;
+const LIST_PREVIEW = 12;
 
 export function DomainList({
   title,
@@ -282,15 +281,15 @@ export function DomainList({
             />
             <button className={primaryBtn}>{t('add')}</button>
           </form>
-          {error && <p className="text-sm text-red-400 -mt-2">{error}</p>}
+          {error && <p className="text-sm text-red-300 -mt-2">{error}</p>}
 
           <details open={quickOpen} className="group space-y-3">
-            <summary className="cursor-pointer select-none text-xs text-muted hover:text-paper transition-colors list-none flex items-center gap-1.5">
+            <summary className="cursor-pointer select-none text-sm text-soft hover:text-paper transition-colors list-none flex items-center gap-1.5">
               <span className="inline-block transition-transform group-open:rotate-90">›</span>
               {t('quickAdd')}
             </summary>
             <div className="space-y-2">
-              <p className="text-xs text-muted">{t('categoriesLabel')}</p>
+              <p className="text-sm text-soft">{t('categoriesLabel')}</p>
               <div className="flex flex-wrap gap-2">
                 {categories.map((c) => {
                   const missing = missingDomains(c, domains);
@@ -301,7 +300,7 @@ export function DomainList({
                       onClick={() => add(missing)}
                       disabled={done}
                       title={done ? t('categoryDone') : t('categoryAddN', { n: missing.length })}
-                      className="text-xs h-8 rounded-full border border-white/[0.08] px-3.5 text-soft hover:text-paper hover:border-white/20 disabled:opacity-40 disabled:hover:text-soft disabled:hover:border-white/[0.08] disabled:cursor-default transition-colors"
+                      className="text-sm h-8 rounded-full border border-white/12 px-3.5 text-soft hover:text-paper hover:border-white/20 disabled:opacity-40 disabled:hover:text-soft disabled:hover:border-white/12 disabled:cursor-default transition-colors"
                     >
                       {done ? '✓' : '+'} {t(c.label)}
                       {!done && <span className="ml-1.5 tabular-nums opacity-60">{missing.length}</span>}
@@ -313,7 +312,7 @@ export function DomainList({
 
             {presets.some((p) => p.domains.some((d) => !domains.includes(d))) && (
               <div className="space-y-2">
-                <p className="text-xs text-muted">{t('presetsLabel')}</p>
+                <p className="text-sm text-soft">{t('presetsLabel')}</p>
                 <div className="flex flex-wrap gap-2">
                   {presets
                     .filter((p) => p.domains.some((d) => !domains.includes(d)))
@@ -321,7 +320,7 @@ export function DomainList({
                       <button
                         key={p.label}
                         onClick={() => add(p.domains)}
-                        className="text-xs h-8 rounded-full border border-white/[0.08] px-3.5 text-soft hover:text-paper hover:border-white/20 transition-colors"
+                        className="text-sm h-8 rounded-full border border-white/12 px-3.5 text-soft hover:text-paper hover:border-white/20 transition-colors"
                       >
                         + {p.label}
                       </button>
@@ -336,11 +335,11 @@ export function DomainList({
       {warning && <Notice>{warning}</Notice>}
 
       {domains.length === 0 ? (
-        <p className="text-[13px] text-soft">{t('emptyList')}</p>
+        <p className="text-soft">{t('emptyList')}</p>
       ) : (
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-muted tabular-nums">
+            <span className="text-sm text-soft tabular-nums">
               {sorted.length === 1 ? t('listCountOne') : t('listCount', { n: sorted.length })}
             </span>
             {long && (
@@ -350,23 +349,25 @@ export function DomainList({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('filterPlaceholder')}
                 aria-label={t('filterPlaceholder')}
-                className="w-44 h-8 rounded-full bg-white/[0.04] border border-white/[0.08] px-3.5 text-xs outline-none focus:border-edge/60 transition-colors"
+                className="w-44 h-8 rounded-full bg-white/[0.04] border border-white/12 px-3.5 text-sm outline-none focus:border-paper/70 transition-colors"
               />
             )}
           </div>
           {matches.length === 0 ? (
-            <p className="text-sm text-muted">{t('noMatches')}</p>
+            <p className="text-soft">{t('noMatches')}</p>
           ) : (
-            <ul className="rounded-2xl border border-white/[0.06] bg-white/[0.02] divide-y divide-white/[0.06] overflow-hidden">
+            <ul className="flex flex-wrap gap-x-6 gap-y-0.5">
               {shown.map((d) => (
-                <li key={d} className="flex items-center justify-between px-4 py-2.5">
-                  <span className="text-sm">{d}</span>
+                <li key={d} className="flex items-center">
+                  <span>{d}</span>
                   <button
                     onClick={() => onChange(domains.filter((x) => x !== d))}
                     disabled={!canRemove}
-                    className={dangerBtn}
+                    aria-label={`${t('remove')} ${d}`}
+                    title={t('remove')}
+                    className={`${dangerBtn} size-8 text-lg leading-none`}
                   >
-                    {t('remove')}
+                    ×
                   </button>
                 </li>
               ))}
@@ -376,14 +377,14 @@ export function DomainList({
             <button
               onClick={() => setExpanded(!expanded)}
               aria-expanded={expanded}
-              className="self-start text-xs text-muted hover:text-paper transition-colors"
+              className="self-start text-sm text-soft hover:text-paper transition-colors"
             >
               {expanded ? `${t('showLess')} ▴` : `${t('showAll', { n: sorted.length })} ▾`}
             </button>
           )}
         </div>
       )}
-      <p className="text-xs text-muted">{t('subdomainsNote')}</p>
+      <p className="text-sm text-soft">{t('subdomainsNote')}</p>
     </SubSection>
   );
 }

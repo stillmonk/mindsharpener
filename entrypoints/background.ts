@@ -38,8 +38,9 @@ const SESSION_END_ALARM = 'session-end';
 const PASS_END_ALARM = 'pass-end';
 const TICK_ALARM = 'tick'; // cada minuto: horarios e insignia
 
-const AMBER = '#f5b83d';
-const GREEN = '#4ade80';
+// Los colores de la laca del lápiz y del descanso (assets/style.css).
+const LAC = '#f2b51d';
+const CALM = '#9fd0d6';
 
 export default defineBackground(() => {
   // Serializamos las sincronizaciones para que dos cambios seguidos no
@@ -366,11 +367,11 @@ export default defineBackground(() => {
 
   async function updateBadge(session: FocusSession | null, state: BlockingState, now: number) {
     let text = '';
-    let color = AMBER;
+    let color = LAC;
     if (session) {
       const minutes = Math.ceil((session.endsAt - now) / 60_000);
       text = minutes >= 100 ? `${Math.round(minutes / 60)}h` : `${minutes}m`;
-      if (session.kind === 'break') color = GREEN;
+      if (session.kind === 'break') color = CALM;
     } else if (state.active) {
       text = 'ON';
     }

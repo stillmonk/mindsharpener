@@ -31,6 +31,8 @@ import {
   pruneHistory,
   streak,
 } from '../lib/policy.ts';
+import { barThickness, shavingPaths, waveCount, wornLength } from '../lib/pencil.ts';
+import { formatMinutes } from '../lib/format.ts';
 
 let fail = 0;
 const check = (name: string, got: unknown, want: unknown) => {
@@ -239,6 +241,22 @@ check('ruta /reelsfan (SPA)', redirectPathRegex(igReels).test('/reelsfan'), fals
 const rdHome = new RegExp(feedSite('reddit').options[0]!.page!.path, 'i');
 check('reddit portada', ['/', '/best/', '/r/popular/', '/r/all'].map((p) => rdHome.test(p)), [true, true, true, true]);
 check('reddit subreddit no', ['/r/typescript/', '/r/allergies/', '/user/x'].map((p) => rdHome.test(p)), [false, false, false]);
+
+// Lápiz y viruta
+check('ondas por duración', [1, 7, 25, 50, 60, 90, 120, 600].map(waveCount), [20, 21, 25, 50, 60, 45, 60, 60]);
+check('ondas con datos raros', [0, -3, NaN].map(waveCount), [20, 20, 20]);
+check('lápiz que se gasta', [0, 0.5, 1, 2, -1].map((p) => wornLength(400, 80, p)), [400, 240, 80, 80, 400]);
+check('barra corta: lápiz más fino, no más alto', [barThickness(210, 26), barThickness(21, 26), barThickness(1, 26)], [26, 10, 1]);
+{
+  const base = { cx: 0, cy: 0, r: 100, width: 20, waves: 50 };
+  check('sin progreso no hay viruta', shavingPaths({ ...base, progress: 0 }), []);
+  const half = shavingPaths({ ...base, progress: 0.5 });
+  check('pocos trazos aunque haya muchas ondas', half.length, 10);
+  const nums = (shavingPaths({ ...base, progress: 1.4 }).map((p) => p.d).join(' ').match(/-?[\d.]+/g) ?? []).map(Number);
+  check('viruta dentro de su sitio', nums.every((n) => Number.isFinite(n) && Math.abs(n) <= 114), true);
+}
+check('minutos', [0, 5, 60, 75, 125].map((m) => formatMinutes(m).replaceAll('\u00a0', ' ')), ['0 min', '5 min', '1 h', '1 h 15 min', '2 h 5 min']);
+check('minutos que redondean a la hora', formatMinutes(59.7).replaceAll('\u00a0', ' '), '1 h');
 
 if (fail) throw new Error(`${fail} pruebas fallidas`);
 console.log('\nTodo OK');

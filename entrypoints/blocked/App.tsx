@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   blockingStateItem,
   historyItem,
@@ -7,23 +7,26 @@ import {
   sessionItem,
   type Settings,
 } from '@/lib/storage';
-import { formatMinutes, formatRemaining, normalizeSession, recordBlocked } from '@/lib/session';
+import { formatClock, formatRemaining, normalizeSession, recordBlocked } from '@/lib/session';
 import { currentPasses, dayKey, type PassResponse } from '@/lib/policy';
 import { hostnameOf } from '@/lib/domains';
 import { redirectFor } from '@/lib/feeds';
-import { useNow, useSettings, useStorageItem, useT } from '@/lib/hooks';
+import { useNow, useSettings, useStorageItem, useT, useViewport } from '@/lib/hooks';
 import type { Key, T } from '@/lib/i18n';
 import { FrictionGate, primaryPill } from '@/components/FrictionGate';
-import { Ring } from '@/components/Ring';
-import { Eyebrow } from '@/components/Eyebrow';
+import { Digits, FocusDial } from '@/components/FocusDial';
+import { Pencil } from '@/components/Pencil';
+import { waveCount } from '@/lib/pencil';
 import { pauseDomainFor } from '@/lib/pause';
 import { PauseView } from './Pause';
+import { titleClass } from './title';
 
 const QUOTES: Key[] = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'];
 const isTopFrame = window.top === window;
 
 export default function App() {
-  const { t } = useT();
+  const { t, lang } = useT();
+  const view = useViewport();
   const settings = useSettings();
   const state = useStorageItem(blockingStateItem);
   const rawSession = useStorageItem(sessionItem);
@@ -56,7 +59,7 @@ export default function App() {
   // Versión compacta si lo bloqueado es un iframe (p. ej. un vídeo incrustado).
   if (!isTopFrame) {
     return (
-      <div className="h-screen flex items-center justify-center text-sm text-muted p-4 text-center glow-page">
+      <div className="h-screen flex items-center justify-center text-soft p-4 text-center glow-page">
         {t('embedded')}
       </div>
     );
@@ -91,29 +94,37 @@ export default function App() {
   }
 
   const btn = `${primaryPill} h-12 px-7 inline-flex items-center`;
+  // En ventanas bajas o estrechas, el anillo encoge para que el botón se vea.
+  const small = view.width < 620 || view.height < 780;
+  const dial = small ? { r: 118, width: 17 } : { r: 142, width: 21 };
 
   if (!blocked) {
     return (
-      <main className="min-h-screen flex items-center justify-center px-4 glow-page">
-        <div className="max-w-md w-full flex flex-col items-center text-center gap-6">
-          <Eyebrow color="calm">{t('bDone')}</Eyebrow>
-          <h1 className="text-4xl font-light">{t('bGoodJob')}</h1>
-          <p className="text-soft">{t('bDoneDesc')}</p>
-          {originalUrl.startsWith('http') && (
-            <a href={originalUrl} className={btn}>
-              {t('goTo', { host: host ?? t('theSite') })}
-            </a>
-          )}
+      <Page>
+        <div>
+          <h1 className={titleClass}>{t('bDone')}</h1>
+          <p className="text-xl text-soft mt-2">{t('bDoneDesc')}</p>
         </div>
-      </main>
+        {/* La viruta entera: el anillo se ha cerrado. */}
+        <FocusDial {...dial} progress={1}>
+          <span className={`font-display font-light ${small ? 'text-[32px]' : 'text-[38px]'}`}>{t('bGoodJob')}</span>
+        </FocusDial>
+        {originalUrl.startsWith('http') && (
+          <a href={originalUrl} className={btn}>
+            {t('goTo', { host: host ?? t('theSite') })}
+          </a>
+        )}
+      </Page>
     );
   }
 
-  const label = state.active
-    ? state.source === 'schedule'
+  const byFocus = session?.kind === 'focus';
+  const context =
+    state.active && state.source === 'schedule'
       ? t('bScheduled')
-      : t('bInFocus')
-    : t('bShorts', { name: noun });
+      : byFocus && session.task
+        ? session.task
+        : null;
 
   // Cuánto falta y qué fracción del bloqueo ha pasado (si sabemos cuándo empezó).
   const until = state.active ? state.until : undefined;
@@ -121,42 +132,43 @@ export default function App() {
   const total = session && until === session.endsAt ? session.endsAt - session.startedAt : 0;
   const progress = total > 0 ? 1 - remaining / total : 0;
   const avoided = history?.[dayKey(new Date(now))]?.blocked ?? 0;
+  const clock = formatRemaining(remaining);
+  const height = small ? 26 : 38;
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4 py-12 glow-page">
-      <div className="max-w-xl w-full flex flex-col items-center text-center gap-7">
-        <Eyebrow color="edge">{label}</Eyebrow>
-        <h1 className="text-[40px] font-light leading-tight tracking-tight max-w-lg">
-          {shortsBlocked ? (
-            t('bShortsTitle', { name: noun })
-          ) : host ? (
-            <>
-              <span className="text-muted">{host}</span> {t('canWait')}
-            </>
-          ) : (
-            t('siteCanWait')
-          )}
+    <Page>
+      <div>
+        <h1 className={titleClass}>
+          {shortsBlocked ? t('bShortsTitle', { name: noun }) : host ? `${host} ${t('canWait')}` : t('siteCanWait')}
         </h1>
-        {session?.kind === 'focus' && session.task && (
-          <p className="text-soft">
-            {t('rightNow')} <span className="text-paper">{session.task}</span>
-          </p>
-        )}
-        {until && (
-          <Ring size={168} progress={progress} color="var(--color-edge)">
-            <span className="text-[40px] font-light tabular leading-none" role="timer">
-              {formatRemaining(remaining)}
-            </span>
-            <span className="text-[11px] text-muted mt-1">{t('remainingLabel')}</span>
-          </Ring>
-        )}
-        <p className="text-[13px] text-muted max-w-sm leading-relaxed">
-          {until && avoided > 0
-            ? `${avoided === 1 ? t('bAvoidedOne') : t('bAvoided', { n: avoided })} ${t('bWaitFor', {
-                time: formatMinutes(Math.max(1, Math.ceil(remaining / 60000))),
-              })}`
-            : `“${t(quote)}”`}
-        </p>
+        {context && <p className="text-xl text-soft mt-2 [overflow-wrap:anywhere]">{context}</p>}
+      </div>
+      {until ? (
+        <FocusDial
+          {...dial}
+          progress={progress}
+          waves={waveCount(total / 60_000)}
+          pencil={{ height, room: Math.min(470, view.width / 2 - 12) }}
+        >
+          <Digits
+            value={clock}
+            className={`font-extralight ${clock.length > 5 ? (small ? 'text-5xl' : 'text-[58px]') : small ? 'text-[66px]' : 'text-[78px]'}`}
+          />
+          <span className="text-soft mt-1">
+            {total > 0 ? t('remainingLabel') : t('untilTime', { time: formatClock(until, lang) })}
+          </span>
+        </FocusDial>
+      ) : (
+        <Pencil length={Math.min(460, view.width - 48)} height={38} className="drop-shadow-xl" />
+      )}
+      <p className="text-soft max-w-md">
+        {until && avoided > 0
+          ? avoided === 1
+            ? t('bAvoidedOne')
+            : t('bAvoided', { n: avoided })
+          : t(quote)}
+      </p>
+      <div className="flex flex-col items-center gap-3 w-full tall:-mt-3">
         <button onClick={closeTab} className={btn}>
           {t('backToWork')}
         </button>
@@ -164,6 +176,15 @@ export default function App() {
           <PassRequest settings={settings} url={originalUrl} now={now} t={t} />
         )}
       </div>
+    </Page>
+  );
+}
+
+/** Pantalla centrada en el anillo. */
+function Page({ children }: { children: ReactNode }) {
+  return (
+    <main className="min-h-screen flex flex-col items-center justify-center gap-7 tall:gap-10 px-6 py-8 text-center glow-page text-[17px]">
+      {children}
     </main>
   );
 }
@@ -178,7 +199,7 @@ function PassRequest({ settings, url, now, t }: { settings: Settings; url: strin
   if (!stored || perDay <= 0 || settings.friction === 'locked') return null;
   const left = Math.max(0, perDay - currentPasses(stored, now).used);
 
-  if (left === 0) return <p className="text-xs text-muted">{t('noPassesLeft')}</p>;
+  if (left === 0) return <p className="text-[15px] text-soft">{t('noPassesLeft')}</p>;
 
   const request = async () => {
     try {
@@ -205,15 +226,15 @@ function PassRequest({ settings, url, now, t }: { settings: Settings; url: strin
       ) : (
         <button
           onClick={() => setOpen(true)}
-          className="text-sm text-muted underline underline-offset-4 decoration-white/20 hover:text-paper transition-colors"
+          className="text-soft underline underline-offset-4 decoration-white/30 hover:text-paper transition-colors"
         >
           {t('getPass', { n: minutes })}
         </button>
       )}
-      <p className="text-xs text-muted">
+      <p className="text-[15px] text-soft">
         {left === 1 ? t('passesLeftOne') : t('passesLeft', { n: left })}
       </p>
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p className="text-sm text-red-300">{error}</p>}
     </div>
   );
 }

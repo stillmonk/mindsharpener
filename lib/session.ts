@@ -1,3 +1,4 @@
+export { formatMinutes } from './format';
 import { historyItem, sessionItem, statsItem, type FocusSession } from './storage';
 import { dayKey, emptyDay, minutesByDay, pruneHistory } from './policy';
 
@@ -117,12 +118,6 @@ export function formatRemaining(ms: number): string {
 }
 
 /** 95 → "1h 35m", 40 → "40m". */
-export function formatMinutes(total: number): string {
-  const h = Math.floor(total / 60);
-  const m = Math.round(total % 60);
-  return h > 0 ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
-}
-
 export function formatClock(epoch: number, lang: string): string {
   return new Date(epoch).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
 }

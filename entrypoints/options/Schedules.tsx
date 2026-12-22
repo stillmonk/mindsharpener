@@ -28,7 +28,7 @@ export function Schedules({
   return (
     <Section id="schedules" title={t('schedulesTitle')} desc={t('schedulesDesc')}>
       {schedules.length === 0 ? (
-        <p className={`${card} px-5 py-6 text-[13px] text-soft text-center`}>{t('noSchedules')}</p>
+        <p className={`${card} px-5 py-6 text-soft text-center`}>{t('noSchedules')}</p>
       ) : (
         <ul className={`${card} divide-y divide-white/[0.06] overflow-hidden`}>
           {schedules.map((s) => {
@@ -46,21 +46,21 @@ export function Schedules({
                   }
                 />
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <span className="truncate">{s.name}</span>
                     {active && (
-                      <span className="text-[10px] uppercase tracking-[0.14em] text-edge bg-edge/10 rounded-full px-2 py-0.5">
+                      <span className="text-sm bg-light rounded-full px-2.5">
                         {t('activeNow')}
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-muted tabular mt-0.5">
+                  <div className="text-[15px] text-soft tabular mt-0.5">
                     {DAY_ORDER.filter((d) => s.days.includes(d))
                       .map((d) => dayNames[d])
-                      .join(' ')}{' '}
-                    · {s.start}–{s.end}
+                      .join(' ')}
+                    , {s.start}–{s.end}
                     {toMinutes(s.end) < toMinutes(s.start) ? ` ${t('overnight')}` : ''}
-                    {showProfiles ? ` · ${resolveProfile(profiles, s.profileId)?.name ?? ''}` : ''}
+                    {showProfiles ? `, ${resolveProfile(profiles, s.profileId)?.name ?? ''}` : ''}
                   </div>
                 </div>
                 <button
@@ -109,7 +109,7 @@ function NewSchedule({
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-3xl border border-dashed border-white/10 p-5"
+      className="flex flex-col gap-4 rounded-[18px] border border-dashed border-white/20 p-5"
       onSubmit={(e) => {
         e.preventDefault();
         if (days.length === 0 || !start || !end || start === end) {
@@ -151,7 +151,7 @@ function NewSchedule({
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">
-          <span className="text-xs text-muted">{t('from')}</span>
+          <span className="text-[15px] text-soft">{t('from')}</span>
           <input
             type="time"
             value={start}
@@ -160,7 +160,7 @@ function NewSchedule({
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-xs text-muted">{t('to')}</span>
+          <span className="text-[15px] text-soft">{t('to')}</span>
           <input
             type="time"
             value={end}
@@ -170,7 +170,7 @@ function NewSchedule({
         </label>
         {profiles.length > 1 && (
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-muted">{t('profile')}</span>
+            <span className="text-[15px] text-soft">{t('profile')}</span>
             <select
               value={resolveProfile(profiles, profileId)?.id}
               onChange={(e) => setProfileId(e.target.value)}
@@ -186,7 +186,7 @@ function NewSchedule({
         )}
         <button className={`${primaryBtn} ml-auto`}>{t('addSchedule')}</button>
       </div>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-sm text-red-300">{error}</p>}
     </form>
   );
 }

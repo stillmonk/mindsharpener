@@ -4,9 +4,11 @@ import { focusToday, formatMinutes } from '@/lib/session';
 import { lastDays, streak } from '@/lib/policy';
 import { useNow } from '@/lib/hooks';
 import type { ResolvedLang, T } from '@/lib/i18n';
-import { Ring } from '@/components/Ring';
+import { Shaving } from '@/components/FocusDial';
+import { PencilShape } from '@/components/Pencil';
+import { barThickness } from '@/lib/pencil';
 import { dayInsight } from '@/lib/insight';
-import { Section, card, selectClass } from './ui';
+import { Section, selectClass } from './ui';
 
 const RANGES = [7, 30] as const;
 type Range = (typeof RANGES)[number];
@@ -35,10 +37,9 @@ export function ProgressPanel({
     // El día de hoy incluye la sesión en curso.
     i === all.length - 1 ? { ...d, stats: { ...d.stats, focus: today } } : d,
   );
-  const week = lastDays(history, 7, now).reduce(
-    (sum, d, i) => sum + (i === 6 ? today : d.stats.focus),
-    0,
-  );
+  const thisWeek = lastDays(history, 7, now);
+  const week = thisWeek.reduce((sum, d, i) => sum + (i === 6 ? today : d.stats.focus), 0);
+  const weekSessions = thisWeek.reduce((sum, d) => sum + d.stats.sessions, 0);
   const streakDays = streak(history, goal, now);
   const hasData = days.some((d) => d.stats.focus > 0);
 
@@ -50,66 +51,25 @@ export function ProgressPanel({
 
   return (
     <Section id="progress" title={t('navProgress')} desc={t('statsPrivacy')}>
-      {/* El día: el mismo anillo que en el popup, con la racha y la semana al lado. */}
-      <div className={`${card} p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-8`}>
-        <div
-          role={goal > 0 ? 'progressbar' : undefined}
-          aria-valuemin={goal > 0 ? 0 : undefined}
-          aria-valuemax={goal > 0 ? goal : undefined}
-          aria-valuenow={goal > 0 ? Math.min(today, goal) : undefined}
-          aria-label={t('dailyGoal')}
-        >
-          <Ring size={176} stroke={5} progress={goal > 0 ? today / goal : 0} color="var(--color-edge)">
-            <span className="text-[10px] tracking-[0.16em] uppercase text-muted">{t('focusTodayLabel')}</span>
-            <span className="text-[38px] font-light tracking-tight tabular leading-tight">
-              {formatMinutes(today)}
-            </span>
-            {goal > 0 && (
-              <span className="text-xs text-muted">{t('ofGoal', { goal: formatMinutes(goal) })}</span>
-            )}
-          </Ring>
-        </div>
-
-        <div className="flex-1 flex flex-col gap-6 w-full">
-          <p className="text-[15px] leading-relaxed text-[#c3cad5] text-center sm:text-left">
-            {dayInsight(today, goal, t)}
-          </p>
-          <dl className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1">
-              <dt className="eyebrow text-muted">{t('statStreak')}</dt>
-              <dd className={`text-[28px] font-light tracking-tight tabular ${streakDays > 0 ? 'text-edge' : ''}`}>
-                {streakDays === 1 ? t('streakDay') : t('streakDays', { n: streakDays })}
-              </dd>
-            </div>
-            <div className="flex flex-col gap-1">
-              <dt className="eyebrow text-muted">{t('thisWeek')}</dt>
-              <dd className="text-[28px] font-light tracking-tight tabular">{formatMinutes(week)}</dd>
-            </div>
-          </dl>
-        </div>
-      </div>
-
-      <div className={`${card} p-5 sm:p-6 flex flex-col gap-4`}>
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <h3 className="text-sm font-medium">{t('chartTitle')}</h3>
-            {goal > 0 && (
-              <span className="flex items-center gap-1.5 text-xs text-muted">
-                <svg width="16" height="2" aria-hidden="true">
-                  <line x1="0" x2="16" y1="1" y2="1" className="stroke-muted" strokeDasharray="4 3" />
-                </svg>
-                {t('goalLine', { goal: formatMinutes(goal) })}
-              </span>
-            )}
+      <div className="flex flex-col gap-5">
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div className="flex flex-col gap-1">
+            <h3 className="font-display font-light text-[32px] leading-tight">
+              {t('weekTotal', { time: formatMinutes(week) })}
+            </h3>
+            <p className="text-soft">
+              {dayInsight(today, goal, t)}
+              {streakDays > 0 && ` ${streakDays === 1 ? t('streakChipOne') : t('streakChip', { n: streakDays })}.`}
+            </p>
           </div>
-          <div role="group" className="flex gap-1 p-1 rounded-full bg-white/[0.04] text-xs">
+          <div role="group" className="flex gap-1 text-[15px]">
             {RANGES.map((r) => (
               <button
                 key={r}
                 onClick={() => setRange(r)}
                 aria-pressed={range === r}
-                className={`h-7 px-3.5 rounded-full whitespace-nowrap transition-colors ${
-                  range === r ? 'bg-white/12 text-paper font-medium' : 'text-soft hover:text-paper'
+                className={`h-9 px-3.5 rounded-full whitespace-nowrap transition-colors ${
+                  range === r ? 'bg-white/12 text-paper font-semibold' : 'text-soft hover:text-paper'
                 }`}
               >
                 {t('lastNDays', { n: r })}
@@ -119,14 +79,17 @@ export function ProgressPanel({
         </div>
 
         {hasData ? (
-          <FocusChart days={days} goal={goal} lang={lang} t={t} />
+          <>
+            <FocusChart days={days} goal={goal} lang={lang} t={t} />
+            <p className="text-[15px] text-soft">{t('chartHint')}</p>
+          </>
         ) : (
-          <p className="text-sm text-muted py-12 text-center">{t('noHistory')}</p>
+          <p className="text-soft py-12 text-center">{t('noHistory')}</p>
         )}
 
-        <div className="flex items-center justify-between gap-4 flex-wrap border-t border-white/[0.06] pt-4">
+        <div className="flex items-center justify-between gap-4 flex-wrap">
           {hasData ? (
-            <details className="text-xs text-muted order-2 sm:order-1 w-full sm:w-auto">
+            <details className="text-[15px] text-soft order-2 sm:order-1 w-full sm:w-auto">
               <summary className="cursor-pointer hover:text-paper w-fit">{t('chartTable')}</summary>
               <table className="mt-3 w-full sm:min-w-80 tabular">
                 <thead>
@@ -153,7 +116,7 @@ export function ProgressPanel({
             <span />
           )}
           <label className="flex items-center gap-3 order-1 sm:order-2 sm:self-start">
-            <span className="text-sm text-soft">{t('dailyGoal')}</span>
+            <span className="text-soft">{t('dailyGoal')}</span>
             <select
               value={goal}
               onChange={(e) => updateSettings({ dailyGoalMinutes: Number(e.target.value) })}
@@ -169,13 +132,15 @@ export function ProgressPanel({
         </div>
       </div>
 
+      {weekSessions > 0 && <Shavings count={weekSessions} t={t} />}
+
       <div className="flex flex-col gap-3">
-        <h3 className="eyebrow text-muted">{t('allTime')}</h3>
-        <dl className={`${card} grid grid-cols-3 divide-x divide-white/[0.06]`}>
+        <h3 className="text-lg font-semibold">{t('allTime')}</h3>
+        <dl className="grid grid-cols-3 gap-4">
           {totals.map((it) => (
-            <div key={it.label} className="px-4 sm:px-5 py-4 flex flex-col-reverse gap-1">
-              <dt className="text-xs text-muted">{it.label}</dt>
-              <dd className="text-[22px] font-light tracking-tight tabular">{it.value}</dd>
+            <div key={it.label} className="flex flex-col-reverse justify-end">
+              <dt className="text-[15px] text-soft">{it.label}</dt>
+              <dd className="font-display font-light text-[28px] leading-tight">{it.value}</dd>
             </div>
           ))}
         </dl>
@@ -190,10 +155,27 @@ function niceScale(max: number): { top: number; step: number } {
   return { top: Math.max(step, Math.ceil(max / step) * step), step };
 }
 
-/** Barra con las esquinas de arriba redondeadas (4px) y apoyada en la base. */
-function barPath(x: number, y: number, w: number, h: number, r = 4): string {
-  const rr = Math.min(r, w / 2, h);
-  return `M${x},${y + h}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + w - rr}Q${x + w},${y} ${x + w},${y + rr}V${y + h}Z`;
+/** Virutas que se dibujan como mucho; el total va siempre en el título. */
+const MAX_SHAVINGS = 36;
+
+/** Una viruta por sesión terminada esta semana. Todas iguales: no guardamos cuánto duró cada una. */
+function Shavings({ count, t }: { count: number; t: T }) {
+  const size = 58;
+  return (
+    <div className="flex flex-col gap-1">
+      <h3 className="font-display font-light text-[26px] leading-tight">
+        {count === 1 ? t('shavingsTitleOne') : t('shavingsTitle', { n: count })}
+      </h3>
+      <p className="text-[15px] text-soft">{t('shavingsDesc')}</p>
+      <div className="flex flex-wrap gap-2 mt-3" aria-hidden="true">
+        {Array.from({ length: Math.min(count, MAX_SHAVINGS) }, (_, i) => (
+          <svg key={i} width={size} height={size} viewBox="0 0 58 58" style={{ rotate: `${(i * 83) % 360}deg` }}>
+            <Shaving cx={29} cy={29} r={18} width={11} progress={0.86} waves={14} />
+          </svg>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function FocusChart({
@@ -219,15 +201,15 @@ function FocusChart({
     return () => ro.disconnect();
   }, []);
 
-  const height = 200;
-  const pad = { top: 16, right: 4, bottom: 22, left: 44 };
+  const height = 270;
+  const pad = { top: 16, right: 4, bottom: 28, left: 52 };
   const innerW = Math.max(0, width - pad.left - pad.right);
   const innerH = height - pad.top - pad.bottom;
   const max = Math.max(goal, ...days.map((d) => d.stats.focus));
   const { top, step } = niceScale(max);
   const y = (v: number) => pad.top + innerH - (v / top) * innerH;
   const band = innerW / days.length;
-  const barW = Math.max(2, Math.min(36, band * (days.length > 10 ? 0.7 : 0.55)));
+  const barW = Math.max(4, Math.min(28, band * 0.62));
   const ticks = Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => i * step);
   const last = days.length - 1;
 
@@ -263,8 +245,8 @@ function FocusChart({
               y={y(v)}
               dy="0.32em"
               textAnchor="end"
-              className="fill-muted tabular"
-              fontSize={11}
+              className="fill-soft tabular"
+              fontSize={14}
             >
               {formatMinutes(v)}
             </text>
@@ -274,22 +256,23 @@ function FocusChart({
         {days.map((d, i) => {
           const v = d.stats.focus;
           const h = (v / top) * innerH;
-          const x = pad.left + band * i + (band - barW) / 2;
+          const thick = barThickness(h, barW);
           return (
             <g key={d.key}>
               {v > 0 && (
-                <path
-                  d={barPath(x, y(v), barW, h)}
-                  className={hover === i ? 'fill-edge-strong' : 'fill-edge'}
-                  opacity={hover === null || hover === i ? 1 : 0.55}
-                />
+                <g
+                  transform={`translate(${pad.left + band * i + (band - thick) / 2} ${y(0)}) rotate(-90)`}
+                  opacity={hover === null || hover === i ? 1 : 0.5}
+                >
+                  <PencilShape length={h} height={thick} />
+                </g>
               )}
               <text
                 x={pad.left + band * i + band / 2}
                 y={height - 6}
                 textAnchor="middle"
-                className={i === last ? 'fill-paper' : 'fill-muted'}
-                fontSize={11}
+                className={i === last ? 'fill-paper' : 'fill-soft'}
+                fontSize={14}
               >
                 {xLabel(d.date, i)}
               </text>
@@ -318,7 +301,7 @@ function FocusChart({
               x2={width - pad.right}
               y1={y(goal)}
               y2={y(goal)}
-              className="stroke-muted"
+              className="stroke-paper/60"
               strokeWidth={1}
               strokeDasharray="4 4"
             />
@@ -328,7 +311,7 @@ function FocusChart({
 
       {hovered && hover !== null && (
         <div
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-xl border border-white/10 bg-ink/95 px-3 py-1.5 text-xs shadow-lg whitespace-nowrap"
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-xl border border-white/10 bg-ink/95 px-3 py-1.5 text-sm shadow-lg whitespace-nowrap"
           style={{
             left: Math.min(
               Math.max(pad.left + band * hover + band / 2, 70),
@@ -337,13 +320,13 @@ function FocusChart({
             top: y(hovered.stats.focus) - 8,
           }}
         >
-          <div className="text-muted">
+          <div className="text-soft">
             {hovered.date.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'short' })}
           </div>
           <div className="font-semibold tabular">
             {formatMinutes(hovered.stats.focus)}
-            <span className="font-normal text-muted">
-              {' · '}
+            <span className="font-normal text-soft">
+              {', '}
               {hovered.stats.sessions === 1
                 ? t('chartSessionsOne')
                 : t('chartSessions', { n: hovered.stats.sessions })}

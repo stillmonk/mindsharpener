@@ -22,7 +22,8 @@
     "postinstall": "wxt prepare"
   },
   "dependencies": {
-    "@fontsource-variable/manrope": "^5.3.0",
+    "@fontsource-variable/rokkitt": "^5.3.1",
+    "@fontsource-variable/source-sans-3": "^5.3.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

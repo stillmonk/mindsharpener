@@ -10,7 +10,9 @@ import {
 import { formatMinutes } from '@/lib/session';
 import type { T } from '@/lib/i18n';
 import { ghostBtn, primaryPill } from '@/components/FrictionGate';
-import { Eyebrow } from '@/components/Eyebrow';
+import { Pencil } from '@/components/Pencil';
+import { WriteLine, WrittenLine } from '@/components/WriteLine';
+import { titleClass } from './title';
 
 const backBtn = `${primaryPill} h-12 px-7 inline-flex items-center`;
 
@@ -66,9 +68,11 @@ export function PauseView({
   if (ended) {
     body = (
       <>
-        <h1 className="text-[40px] font-light leading-tight tracking-tight max-w-lg">{t('pCheckTitle')}</h1>
+        <h1 className={titleClass}>{t('pCheckTitle')}</h1>
         {ended.intention && (
-          <p className="text-soft">{t('pCheckIntent', { text: ended.intention })}</p>
+          <div className="w-full max-w-[620px] mt-16">
+            <WrittenLine text={ended.intention} />
+          </div>
         )}
         <div className="flex flex-wrap justify-center gap-3">
           <button onClick={() => answer(false)} className={backBtn}>
@@ -83,10 +87,14 @@ export function PauseView({
   } else if (options.length === 0) {
     body = (
       <>
-        <h1 className="text-[40px] font-light leading-tight tracking-tight max-w-lg">
+        <h1 className={titleClass}>
           {t('pLimitTitle', { time: formatMinutes(settings.pause.dailyLimit), host })}
         </h1>
-        <p className="text-soft max-w-sm">{t('pLimitDesc')}</p>
+        {/* El lápiz de hoy en esta web, gastado hasta el cabo. */}
+        <div className="w-full max-w-[620px] mt-8 border-b border-soft/50 flex justify-center">
+          <Pencil length={60} height={27} />
+        </div>
+        <p className="text-soft max-w-md">{t('pLimitDesc')}</p>
         <button onClick={onTurnBack} className={backBtn}>
           {t('backToWork')}
         </button>
@@ -97,11 +105,8 @@ export function PauseView({
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4 py-12 glow-page">
-      <div className="max-w-xl w-full flex flex-col items-center text-center gap-7">
-        <Eyebrow color="calm">{t('pEyebrow')}</Eyebrow>
-        {body}
-      </div>
+    <main className="min-h-screen flex flex-col items-center justify-center gap-7 px-6 py-8 text-center glow-pause text-[17px]">
+      {body}
     </main>
   );
 }
@@ -155,34 +160,32 @@ function PauseForm({
 
   return (
     <>
-      <h1 className="text-[40px] font-light leading-tight tracking-tight max-w-lg">
-        <span className="text-muted">{host}</span> {t('pWhy')}
-      </h1>
-      <input
-        autoFocus
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={t('pWhyPlaceholder')}
-        maxLength={200}
-        autoComplete="off"
-        aria-label={t('pWhy')}
-        className="w-full max-w-md bg-white/[0.04] border border-white/[0.08] rounded-2xl px-5 py-3.5 text-base text-center outline-none focus:border-calm/60 transition-colors"
-      />
+      <h1 className={titleClass}>{t('pWhy', { host })}</h1>
+      <div className="w-full max-w-[620px] mt-14">
+        <WriteLine
+          autoFocus
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={t('pWhyPlaceholder')}
+          maxLength={200}
+          aria-label={t('pWhy', { host })}
+        />
+      </div>
       <div className="flex flex-col items-center gap-3">
-        <p className="text-xs text-muted" aria-live="polite">
+        <p className="text-soft" aria-live="polite">
           {waitLeft > 0 ? t('pWaitN', { s: waitLeft }) : written ? t('pPick') : t('pWriteFirst')}
         </p>
         <div className="flex flex-wrap justify-center gap-2">
           {options.map((m) => (
-            <button key={m} disabled={!ready} onClick={() => enter(m)} className={`${ghostBtn} px-5 tabular`}>
+            <button key={m} disabled={!ready} onClick={() => enter(m)} className={`${ghostBtn} px-5`}>
               {t('pEnter', { n: m })}
             </button>
           ))}
         </div>
         {Number.isFinite(left) && (
-          <p className="text-xs text-muted">{t('pLeft', { time: formatMinutes(left) })}</p>
+          <p className="text-soft">{t('pLeft', { time: formatMinutes(left) })}</p>
         )}
-        {error && <p className="text-xs text-red-400">{error}</p>}
+        {error && <p className="text-sm text-red-300">{error}</p>}
       </div>
       <button onClick={onClose} className={backBtn}>
         {t('pBack')}
