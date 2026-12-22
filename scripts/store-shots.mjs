@@ -25,8 +25,10 @@ await new Promise((r) => (ws.onopen = r));
 const send = (method, params = {}, sessionId) =>
   new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const FONT = pathToFileURL(path.resolve('node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2')).href;
-const FONT_CSS = `@font-face{font-family:Manrope;font-weight:200 800;src:url('${FONT}') format('woff2-variations')}`;
+const font = (family, slug, weight) =>
+  `@font-face{font-family:'${family}';font-weight:${weight};src:url('${pathToFileURL(path.resolve(`node_modules/@fontsource-variable/${slug}/files/${slug}-latin-wght-normal.woff2`)).href}') format('woff2-variations')}`;
+const FONT_CSS = font('Rokkitt', 'rokkitt', '100 900') + font('Source Sans 3', 'source-sans-3', '200 900');
+const ICON = pathToFileURL(path.resolve('store/icon.svg')).href;
 const evalIn = async (sid, expr) => {
   const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }, sid);
   if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails));
@@ -65,18 +67,18 @@ const TEXT = {
     profiles: ['General', 'Estudio', 'Trabajo'],
     task: 'Terminar el trabajo de fin de grado',
     popup: ['Empieza a concentrarte en un segundo', 'Alt+Mayús+F, escribe tu tarea y pulsa Enter. Las webs que te distraen quedan bloqueadas hasta que acabes.'],
-    progress: ['Mira cómo crece tu foco', 'Objetivo diario, racha y gráfica de 7 o 30 días. Solo se guardan totales, nunca qué webs visitas.'],
+    progress: ['Mira cómo crece tu foco', 'Cada día es un lápiz y cada sesión, una viruta. Solo se guardan totales, nunca qué webs visitas.'],
     profilesShot: ['Un perfil para cada actividad', 'Para estudiar bloqueas unas webs; para trabajar, otras. O permite solo las que necesitas.'],
-    pass: ['¿De verdad lo necesitas?', 'Pide un pase de 5 minutos, pero tendrás que ganártelo. Al acabar, la web vuelve a bloquearse sola.'],
+    intention: 'Felicitar a Ana por su cumple',
     tile: ['Bloquea distracciones.', 'Recupera tu foco.'],
   },
   en: {
     profiles: ['General', 'Study', 'Work'],
     task: 'Finish the thesis draft',
     popup: ['Start focusing in a second', 'Alt+Shift+F, type your task and press Enter. Distracting sites stay blocked until you are done.'],
-    progress: ['Watch your focus grow', 'Daily goal, streak and a 7 or 30-day chart. Only totals are stored, never the sites you visit.'],
+    progress: ['Watch your focus grow', 'Each day is a pencil and each session a shaving. Only totals are stored, never the sites you visit.'],
     profilesShot: ['A profile for every activity', 'Block some sites while you study and others while you work. Or allow only the ones you need.'],
-    pass: ['Do you really need it?', 'Ask for a 5-minute pass, but you will have to earn it. When it ends, the site is blocked again.'],
+    intention: 'Wish Ana a happy birthday',
     tile: ['Block distractions.', 'Get your focus back.'],
   },
 };
@@ -100,15 +102,15 @@ for (const off of [1, 2, 3, 4]) { // racha reciente
 function compose(file, [title, sub], imgPath, imgWidth) {
   const html = `<!doctype html><meta charset="utf-8"><style>
     ${FONT_CSS}
-    html,body{margin:0;width:1280px;height:800px;background:radial-gradient(120% 80% at 30% 0%,#1e2635 0%,#0c1016 70%);color:#eceef2;font-family:Manrope,system-ui,sans-serif;overflow:hidden}
+    html,body{margin:0;width:1280px;height:800px;background:radial-gradient(75% 90% at 72% 50%,#22574a,#13382d 50%,#0a2018);color:#eef4f1;font-family:'Source Sans 3',sans-serif;overflow:hidden}
     .wrap{display:flex;align-items:center;gap:64px;height:100%;padding:0 80px;box-sizing:border-box}
     .text{flex:1;min-width:0}
-    .brand{font-size:20px;font-weight:600;letter-spacing:-.01em;margin-bottom:40px}.brand span{color:#e8b65a}
-    h1{font-size:46px;line-height:1.1;margin:0 0 20px;font-weight:600;letter-spacing:-.02em}
-    p{font-size:21px;line-height:1.5;color:#a9b2c0;margin:0}
-    .shot{flex:none;width:${imgWidth}px;border:1px solid #262d3a;border-radius:16px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+    .brand{display:flex;align-items:center;gap:12px;font:400 26px Rokkitt;margin-bottom:36px}.brand img{width:40px}
+    h1{font:300 58px/1.05 Rokkitt;margin:0 0 20px;text-wrap:balance}
+    p{font-size:23px;line-height:1.45;color:#b4cbc1;margin:0}
+    .shot{flex:none;width:${imgWidth}px;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)}
     .shot img{display:block;width:100%}
-  </style><div class="wrap"><div class="text"><div class="brand">Mind<span>Sharpener</span></div><h1>${title}</h1><p>${sub}</p></div>
+  </style><div class="wrap"><div class="text"><div class="brand"><img src="${ICON}">MindSharpener</div><h1>${title}</h1><p>${sub}</p></div>
   <div class="shot"><img src="${pathToFileURL(imgPath)}"></div></div>`;
   fs.writeFileSync(file, html);
 }
@@ -128,7 +130,8 @@ for (const lang of ['es', 'en']) {
     schedules: [{ id: 's1', name: lang === 'es' ? 'Mañanas' : 'Mornings', days: [1, 2, 3, 4, 5], start: '09:00', end: '13:00', enabled: true, profileId: 'work' }],
     settings: { friction: 'phrase', waitSeconds: 30, language: lang, dailyGoalMinutes: 120, lastProfileId: 'general', pass: { minutes: 5, perDay: 2 },
       pomodoro: { enabled: true, breakMinutes: 5, longBreakMinutes: 15, longBreakEvery: 4, autoStartFocus: false },
-      youtube: { shorts: true, home: true, recommendations: true, comments: false, always: true } },
+      youtube: { shorts: true, home: true, recommendations: true, comments: false, always: true },
+      pause: { sites: ['instagram.com', 'x.com'], waitSeconds: 1, dailyLimit: 15 } },
     history,
     stats: { focusMinutes: 3125, sessionsCompleted: 71, blockedAttempts: 214 },
     session: { kind: 'focus', startedAt: now - 22 * 60000 - 17000, endsAt: now + 27 * 60000 + 43000, task: T.task, cycle: 1, focusMinutes: 50, profileId: 'general' },
@@ -140,49 +143,48 @@ for (const lang of ['es', 'en']) {
   await go('https://www.youtube.com/', 3000);
   await shot(path.join(dir, '1-focus-page.png'));
 
-  // 5. Pase temporal (con la frase empezada).
-  await evalIn(P, `[...document.querySelectorAll('button')].find(b => /min$/.test(b.textContent.trim()) && b.className.includes('underline')).click()`);
-  await sleep(400);
-  await evalIn(P, `(() => { const i = document.querySelector('input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ${JSON.stringify(lang === 'es' ? 'Elijo distraerme en lugar' : 'I choose distraction')}); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-  await evalIn(P, `document.documentElement.style.scrollbarWidth = 'none'`);
-  await sleep(300);
-  await shot(path.join(dir, '5-pass.png'));
-
-  // 2. Popup en reposo (sin sesión) con los perfiles.
+  // 2. Pausa consciente, con la intención escrita. Solo sin sesión.
   await evalIn(S, `chrome.storage.local.set({ session: null })`);
+  await sleep(500);
+  await go('https://www.instagram.com/', 2500);
+  await waitFor(`document.querySelector('input')`);
+  await evalIn(P, `(() => { const i = document.querySelector('input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ${JSON.stringify(T.intention)}); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await sleep(1500);
+  await shot(path.join(dir, '2-pause.png'));
+
+  // 3. Popup en reposo (sin sesión) con los perfiles.
   await viewport(320, 600, 2);
   await go(`chrome-extension://${extId}/popup.html`);
-  await waitFor(`document.body.firstElementChild?.firstElementChild`);
+  await waitFor(`document.querySelector('form')`);
   await sleep(600);
   // El atajo lo da el navegador en su idioma; en inglés se vería «Shift».
   if (lang === 'en') await evalIn(P, `(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.nodeValue = w.currentNode.nodeValue.replace('Mayús', 'Shift'); })()`);
-  const popupH = await evalIn(P, `document.body.firstElementChild.firstElementChild.getBoundingClientRect().height`);
+  const popupH = await evalIn(P, `document.querySelector('#root').firstElementChild.nextElementSibling.getBoundingClientRect().height`);
   const popupRaw = path.join(TMP, `${lang}-popup.png`);
   await shot(popupRaw, { x: 0, y: 0, width: 320, height: Math.ceil(popupH) });
 
-  // 3 y 4. Ajustes: progreso y perfiles.
+  // 4 y 5. Ajustes: progreso y perfiles.
   await evalIn(S, `chrome.storage.local.set({ session: ${JSON.stringify({ kind: 'focus', startedAt: now - 30 * 60000, endsAt: now + 20 * 60000, task: T.task, cycle: 1, focusMinutes: 50, profileId: 'general' })} })`);
   await viewport(760, 2600, 2);
   await go(`chrome-extension://${extId}/options.html`, 1000);
   await waitFor(`document.querySelectorAll('section')[1]?.querySelectorAll('button[aria-pressed]').length >= 3`);
   await sleep(600);
-  await evalIn(P, `[...document.querySelectorAll('button[aria-pressed]')].find(b => b.textContent.includes('30')).click()`);
-  await sleep(400);
   const progressRaw = path.join(TMP, `${lang}-progress.png`);
-  await shot(progressRaw, await rectOf('section', 0, 16));
+  const prog = await rectOf('section', 0, 20);
+  await shot(progressRaw, { ...prog, height: Math.min(prog.height, prog.width * 1.085) });
   // Perfil «Estudio» (lista blanca) seleccionado.
   await evalIn(P, `[...document.querySelectorAll('section')[1].querySelectorAll('button[aria-pressed]')][1].click()`);
   await sleep(400);
   const profilesRaw = path.join(TMP, `${lang}-profiles.png`);
-  const pr = await rectOf('section', 1, 16);
-  await shot(profilesRaw, { ...pr, height: Math.min(pr.height, 760) });
+  const pr = await rectOf('section', 1, 20);
+  await shot(profilesRaw, { ...pr, height: Math.min(pr.height, pr.width * 1.18) });
 
   // Composiciones 1280x800.
   await viewport(1280, 800, 1);
   for (const [name, text, img, w] of [
-    ['2-popup', T.popup, popupRaw, 340],
-    ['3-progress', T.progress, progressRaw, 600],
-    ['4-profiles', T.profilesShot, profilesRaw, 560],
+    ['3-popup', T.popup, popupRaw, 360],
+    ['4-progress', T.progress, progressRaw, 600],
+    ['5-profiles', T.profilesShot, profilesRaw, 560],
   ]) {
     const html = path.join(TMP, `${lang}-${name}.html`);
     compose(html, text, img, w);
@@ -194,11 +196,11 @@ for (const lang of ['es', 'en']) {
   const tile = path.join(TMP, `${lang}-tile.html`);
   fs.writeFileSync(tile, `<!doctype html><meta charset="utf-8"><style>
     ${FONT_CSS}
-    html,body{margin:0;width:440px;height:280px;background:radial-gradient(120% 90% at 20% 0%,#1e2635 0%,#0c1016 75%);color:#eceef2;font-family:Manrope,system-ui,sans-serif;overflow:hidden}
-    .w{height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 40px;box-sizing:border-box;gap:14px;border-left:6px solid #e8b65a}
-    .b{font-size:34px;font-weight:600;letter-spacing:-.02em}.b span{color:#e8b65a}
-    p{margin:0;font-size:19px;line-height:1.35;color:#a9b2c0}
-  </style><div class="w"><div class="b">Mind<span>Sharpener</span></div><p>${T.tile[0]}<br>${T.tile[1]}</p></div>`);
+    html,body{margin:0;width:440px;height:280px;background:radial-gradient(90% 100% at 50% 40%,#22574a,#13382d 55%,#0a2018);color:#eef4f1;font-family:'Source Sans 3',sans-serif;overflow:hidden}
+    .w{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px}
+    img{width:84px}.b{font:400 38px/1 Rokkitt}
+    p{margin:0;font-size:21px;line-height:1.35;color:#b4cbc1}
+  </style><div class="w"><img src="${ICON}"><div class="b">MindSharpener</div><p>${T.tile[0]}<br>${T.tile[1]}</p></div>`);
   await viewport(440, 280, 1);
   await go(pathToFileURL(tile).href, 600);
   await shot(path.join(dir, 'promo-small-440x280.png'));

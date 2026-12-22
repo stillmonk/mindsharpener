@@ -15,11 +15,11 @@
 
 ## Tareas
 
-- [ ] **1. Geometría.** `lib/pencil.ts` y `tests/core.test.mts`: `waveCount(minutes)`, `wornLength(room, min, progress)`, `barThickness(height, max)`, `shavingPaths(opts)`. `formatMinutes` pasa a «1 h 15 min». Primero los tests.
-- [ ] **2. Base visual.** Fuentes, colores y piezas: `Pencil`, `Shaving`, `FocusDial`, `WriteLine`. Se retiran `Ring`, `Eyebrow` y Manrope.
-- [ ] **3. Página de foco y pausa.** Sesión, horario, Reels, terminado, llegada, vuelta y límite.
-- [ ] **4. Popup y panel.** Reposo, sesión y descanso.
-- [ ] **5. Ajustes y Progreso.**
-- [ ] **6. Icono.** SVG de origen y PNG de 16 a 128.
-- [ ] **7. Comprobación.** Compilar, tests, Chrome y Firefox; capturas de cada estado en español e inglés.
-- [ ] **8. Capturas de las tiendas**, con la pausa.
+- [x] **1. Geometría.** `lib/pencil.ts` y `tests/core.test.mts`: `waveCount(minutes)`, `wornLength(room, min, progress)`, `barThickness(height, max)`, `shavingPaths(opts)`. `formatMinutes` pasa a «1 h 15 min». Primero los tests.
+- [x] **2. Base visual.** Fuentes, colores y piezas: `Pencil`, `Shaving`, `FocusDial`, `WriteLine`. Se retiran `Ring`, `Eyebrow` y Manrope.
+- [x] **3. Página de foco y pausa.** Sesión, horario, Reels, terminado, llegada, vuelta y límite.
+- [x] **4. Popup y panel.** Reposo, sesión y descanso.
+- [x] **5. Ajustes y Progreso.**
+- [x] **6. Icono.** SVG de origen y PNG de 16 a 128.
+- [x] **7. Comprobación.** Compilar, tests, Chrome y Firefox; capturas de cada estado en español e inglés.
+- [x] **8. Capturas de las tiendas**, con la pausa.
