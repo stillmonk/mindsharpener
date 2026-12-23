@@ -53,10 +53,9 @@ export function FeedPrefs({
             >
               {s.name}
               {n > 0 && (
-                <span
-                  className="h-1.5 w-1.5 rounded-full bg-edge"
-                  title={t('feedsOnN', { n })}
-                />
+                <span className="tabular opacity-70" title={t('feedsOnN', { n })}>
+                  {n}
+                </span>
               )}
             </button>
           );
@@ -65,7 +64,7 @@ export function FeedPrefs({
 
       <div role="tabpanel" className="flex flex-col gap-3">
         {fullyBlocked && (
-          <p className="text-[13px] text-soft">{t('feedsFullyBlocked', { name: site.name })}</p>
+          <p className="text-soft">{t('feedsFullyBlocked', { name: site.name })}</p>
         )}
         <Group>
           {site.options.map((o) => (
@@ -143,7 +142,7 @@ export function FrictionPrefs({
   const current = FRICTIONS.indexOf(settings.friction);
 
   return (
-    <SubSection title={t('frictionTitle')} desc={t('frictionDesc')}>
+    <SubSection title={t('frictionTitle')}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {FRICTIONS.map((f: Friction, i) => {
           const selected = settings.friction === f;
@@ -156,10 +155,10 @@ export function FrictionPrefs({
               onClick={() => updateSettings({ friction: f })}
               className={choice(selected)}
             >
-              <div className={`text-sm font-medium ${selected ? 'text-edge' : ''}`}>
+              <div className="font-semibold">
                 {t(`f_${f}` as Key)}
               </div>
-              <div className="text-xs text-muted mt-0.5">{t(`f_${f}Desc` as Key)}</div>
+              <div className="text-[15px] text-soft leading-snug mt-0.5">{t(`f_${f}Desc` as Key)}</div>
             </button>
           );
         })}
@@ -181,20 +180,18 @@ export function FrictionPrefs({
 
 export function LanguagePrefs({ settings, t }: { settings: Settings; t: T }) {
   return (
-    <SubSection title={t('languageTitle')}>
-      <Group>
-        <Select<Lang>
-          label={t('languageTitle')}
-          value={settings.language}
-          options={[
-            { value: 'auto', label: t('langAuto') },
-            { value: 'es', label: 'Español' },
-            { value: 'en', label: 'English' },
-          ]}
-          onChange={(v) => updateSettings({ language: v })}
-        />
-      </Group>
-    </SubSection>
+    <Group>
+      <Select<Lang>
+        label={t('languageTitle')}
+        value={settings.language}
+        options={[
+          { value: 'auto', label: t('langAuto') },
+          { value: 'es', label: 'Español' },
+          { value: 'en', label: 'English' },
+        ]}
+        onChange={(v) => updateSettings({ language: v })}
+      />
+    </Group>
   );
 }
 
@@ -216,7 +213,7 @@ export function PassPrefs({
   return (
     <SubSection title={t('passTitle')} desc={t('passDesc')}>
       {settings.friction === 'locked' ? (
-        <p className="text-[13px] text-soft">{t('passStrictNote')}</p>
+        <p className="text-soft">{t('passStrictNote')}</p>
       ) : (
         <Group>
           <Select

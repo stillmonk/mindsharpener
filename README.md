@@ -14,20 +14,20 @@ Funciona en Brave, Chrome, Edge y otros navegadores basados en Chromium, y en Fi
 
 <table>
   <tr>
-    <td width="50%"><img src="store/screenshots/es/2-popup.png" alt="Popup para empezar una sesión de foco"></td>
-    <td width="50%"><img src="store/screenshots/es/3-progress.png" alt="Progreso: tiempo de foco de hoy, racha y gráfica de los últimos días"></td>
+    <td width="50%"><img src="store/screenshots/es/3-popup.png" alt="Popup para empezar una sesión de foco"></td>
+    <td width="50%"><img src="store/screenshots/es/4-progress.png" alt="Progreso: un lápiz por día y una viruta por sesión"></td>
   </tr>
   <tr>
     <td align="center"><b>Empieza una sesión</b> con <code>Alt+Mayús+F</code></td>
     <td align="center"><b>Tu progreso</b> frente al objetivo diario</td>
   </tr>
   <tr>
-    <td width="50%"><img src="store/screenshots/es/4-profiles.png" alt="Perfiles por actividad con sus listas de webs"></td>
-    <td width="50%"><img src="store/screenshots/es/5-pass.png" alt="Pase temporal para entrar unos minutos en una web bloqueada"></td>
+    <td width="50%"><img src="store/screenshots/es/5-profiles.png" alt="Perfiles por actividad con sus listas de webs"></td>
+    <td width="50%"><img src="store/screenshots/es/2-pause.png" alt="Pausa consciente: la página pregunta a qué vienes antes de dejarte entrar"></td>
   </tr>
   <tr>
     <td align="center"><b>Perfiles</b> por actividad</td>
-    <td align="center"><b>Pase temporal</b> cuando de verdad lo necesitas</td>
+    <td align="center"><b>Pausa consciente</b> antes de entrar en una web</td>
   </tr>
 </table>
 
@@ -135,6 +135,8 @@ public/_locales/       # nombre y descripción de la extensión por idioma
 - [x] Fase 3a: publicación en la [Chrome Web Store](https://chromewebstore.google.com/detail/mindsharpener/abiinaokmjcbkhkgmfbmgienkljkkaml)
 - [x] Fase 3b: publicación en [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/mindsharpener/)
 - [x] v0.4: rediseño, panel lateral y redes sociales sin feed
+- [x] v0.5: pausa consciente
+- [x] v0.6: rediseño del lápiz, pregunta al terminar la tarea y aviso antes de los horarios
 - [ ] Fase 4: modo estricto con políticas del navegador
 
 ## Licencia

@@ -22,6 +22,17 @@ export interface FocusSession {
   profileId?: string;
 }
 
+/** Tarea de la última sesión terminada, para preguntar «¿lo has terminado?». */
+export interface FinishedTask {
+  task: string;
+  minutes: number;
+  cycle: number;
+  profileId?: string;
+  endedAt: number; // epoch ms
+  /** Ha dicho que todavía no: no se pregunta más, pero se ofrece ya escrita. */
+  later?: boolean;
+}
+
 /** Un conjunto de webs a bloquear según la actividad (Estudio, Trabajo…). */
 export interface Profile {
   id: string;
@@ -72,6 +83,8 @@ export interface Settings {
   pass: { minutes: number; perDay: number };
   /** Pausa consciente fuera de las sesiones (ver lib/pause.ts). */
   pause: PauseSettings;
+  /** Avisar unos minutos antes de que empiece un horario. */
+  scheduleWarning: boolean;
   dailyGoalMinutes: number;
   /** Último perfil elegido en el popup. */
   lastProfileId: string;
@@ -161,6 +174,7 @@ export const DEFAULT_SETTINGS: Settings = {
   feeds: DEFAULT_FEEDS,
   pass: { minutes: 5, perDay: 2 },
   pause: { sites: [], waitSeconds: 5, dailyLimit: 0 },
+  scheduleWarning: true,
   dailyGoalMinutes: 120,
   lastProfileId: DEFAULT_PROFILE_ID,
   language: 'auto',
@@ -213,6 +227,10 @@ export const settingsItem = storage.defineItem<Settings>('local:settings', {
 });
 
 export const sessionItem = storage.defineItem<FocusSession | null>('local:session', {
+  fallback: null,
+});
+
+export const finishedTaskItem = storage.defineItem<FinishedTask | null>('local:finishedTask', {
   fallback: null,
 });
 

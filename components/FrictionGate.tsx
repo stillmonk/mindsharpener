@@ -7,11 +7,11 @@ const normalizePhrase = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' 
 
 /** Botón secundario: píldora con borde casi invisible. */
 export const ghostBtn =
-  'rounded-full border border-white/10 h-11 px-4 text-sm text-soft hover:text-paper hover:border-white/25 disabled:opacity-40 disabled:cursor-not-allowed transition-colors';
+  'rounded-full border border-white/20 h-11 px-4 text-[15px] text-paper hover:border-paper/70 disabled:opacity-40 disabled:cursor-not-allowed transition-colors';
 
 /** Botón principal: píldora clara sobre el fondo oscuro. */
 export const primaryPill =
-  'rounded-full bg-paper text-ink font-semibold h-11 px-6 text-sm hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors';
+  'rounded-full bg-paper text-ink font-semibold h-11 px-6 text-[15px] hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors';
 
 /**
  * Pide la fricción elegida en Ajustes (esperar o escribir una frase) antes de
@@ -48,7 +48,7 @@ export function FrictionGate({
     const left = Math.max(0, waitSeconds - Math.floor((now - openedAt) / 1000));
     canConfirm = left === 0;
     body = (
-      <p className="text-xs text-muted text-center">
+      <p className="text-sm text-soft text-center">
         {canConfirm
           ? t(end ? 'waitDone' : 'waitDoneContinue')
           : t(end ? 'waitToEnd' : 'waitToContinue', { s: left })}
@@ -58,9 +58,9 @@ export function FrictionGate({
     const phrase = t('phrase');
     canConfirm = normalizePhrase(typed) === normalizePhrase(phrase);
     body = (
-      <div className="flex flex-col gap-2 text-left">
-        <p className="text-xs text-muted">{t(end ? 'typePhrase' : 'typePhraseContinue')}</p>
-        <p className="text-sm select-none">“{phrase}”</p>
+      <div className="flex flex-col gap-2 text-center">
+        <p className="text-sm text-soft">{t(end ? 'typePhrase' : 'typePhraseContinue')}</p>
+        <p className="text-base select-none">“{phrase}”</p>
         <input
           autoFocus
           value={typed}
@@ -69,14 +69,15 @@ export function FrictionGate({
           onDrop={(e) => e.preventDefault()}
           autoComplete="off"
           spellCheck={false}
-          className="bg-white/[0.04] border border-white/[0.08] rounded-2xl px-4 py-3 text-sm outline-none focus:border-edge/60"
+          aria-label={phrase}
+          className="bg-transparent border-b border-soft/50 focus:border-paper py-1.5 text-center font-display text-xl outline-none transition-colors"
         />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-white/[0.04] p-4 w-full">
+    <div className="flex flex-col gap-4 w-full">
       {body}
       <div className="grid grid-cols-2 gap-2">
         <button className={ghostBtn} onClick={onCancel}>

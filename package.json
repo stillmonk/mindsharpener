@@ -1,7 +1,7 @@
 {
   "name": "mindsharpener",
   "description": "Bloquea las webs que te distraen y recupera tu foco. Código abierto, 100% local, sin registros.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -22,7 +22,8 @@
     "postinstall": "wxt prepare"
   },
   "dependencies": {
-    "@fontsource-variable/manrope": "^5.3.0",
+    "@fontsource-variable/kreon": "^5.3.1",
+    "@fontsource-variable/source-sans-3": "^5.3.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

@@ -1,0 +1,99 @@
+name: Tiendas
+
+# Envía a revisión los zip de una release en la Chrome Web Store y en Firefox Add-ons.
+# - Al etiquetar una versión lo llama ci.yml, cuando la release ya tiene sus zip.
+# - A mano, desde Actions, sirve para probar las claves (simulacro) o repetir un envío.
+# Las tiendas sin claves configuradas se saltan. Cómo crearlas: store/LISTING.md.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      CHROME_PUBLISHER_ID:
+        required: false
+      CHROME_SERVICE_ACCOUNT_JSON:
+        required: false
+      FIREFOX_JWT_ISSUER:
+        required: false
+      FIREFOX_JWT_SECRET:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Etiqueta de la release (p. ej. v0.6.0)'
+        type: string
+        required: true
+      store:
+        description: 'Tienda'
+        type: choice
+        options: [las dos, chrome, firefox]
+        default: las dos
+      dry_run:
+        description: 'Simulacro: comprueba las claves sin subir nada'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # si una tienda falla, la otra sigue
+      matrix:
+        store: [chrome, firefox]
+    env:
+      TAG: ${{ inputs.tag }}
+      WANTED: ${{ inputs.store || 'las dos' }}
+      # Vacío al etiquetar: solo es simulacro si se pide a mano.
+      SIMULATE: ${{ inputs.dry_run && '--dry-run' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Descargar los zip de la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --dir zips --pattern '*.zip'
+
+      - name: Chrome Web Store
+        if: matrix.store == 'chrome'
+        env:
+          CHROME_API_VERSION: v2
+          CHROME_EXTENSION_ID: abiinaokmjcbkhkgmfbmgienkljkkaml
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
+          ACCOUNT: ${{ secrets.CHROME_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ "$WANTED" = firefox ]; then echo "No se ha pedido."; exit 0; fi
+          if [ -z "$ACCOUNT" ] || [ -z "$CHROME_PUBLISHER_ID" ]; then
+            echo "::warning::Faltan las claves de Chrome: súbela a mano (store/LISTING.md)."
+            exit 0
+          fi
+          CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL="$(jq -r .client_email <<< "$ACCOUNT")"
+          CHROME_SERVICE_ACCOUNT_PRIVATE_KEY="$(jq -r .private_key <<< "$ACCOUNT")"
+          export CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL CHROME_SERVICE_ACCOUNT_PRIVATE_KEY
+          npx wxt submit $SIMULATE --chrome-zip zips/*-chrome.zip
+
+      - name: Firefox Add-ons
+        if: matrix.store == 'firefox'
+        env:
+          FIREFOX_EXTENSION_ID: mindsharpener@stillmonk
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+        run: |
+          if [ "$WANTED" = chrome ]; then echo "No se ha pedido."; exit 0; fi
+          if [ -z "$FIREFOX_JWT_ISSUER" ] || [ -z "$FIREFOX_JWT_SECRET" ]; then
+            echo "::warning::Faltan las claves de Firefox: súbela a mano (store/LISTING.md)."
+            exit 0
+          fi
+          npx wxt submit $SIMULATE --firefox-zip zips/*-firefox.zip --firefox-sources-zip zips/*-sources.zip

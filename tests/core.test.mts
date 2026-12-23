@@ -21,7 +21,7 @@ import {
 } from '../lib/pause.ts';
 import { ALLOW_CATEGORIES, BLOCK_CATEGORIES, missingDomains } from '../lib/categories.ts';
 import { domainToBlock, menuItems, parseMenuId } from '../lib/menus.ts';
-import { isScheduleActive, scheduleEnd } from '../lib/schedule.ts';
+import { isScheduleActive, nextStart, scheduleEnd, startingSoon } from '../lib/schedule.ts';
 import {
   currentPasses,
   effectivePolicy,
@@ -31,6 +31,9 @@ import {
   pruneHistory,
   streak,
 } from '../lib/policy.ts';
+import { barThickness, shavingPaths, waveCount, wornLength } from '../lib/pencil.ts';
+import { TASK_WINDOW_MS, currentTask } from '../lib/task.ts';
+import { formatMinutes } from '../lib/format.ts';
 
 let fail = 0;
 const check = (name: string, got: unknown, want: unknown) => {
@@ -239,6 +242,44 @@ check('ruta /reelsfan (SPA)', redirectPathRegex(igReels).test('/reelsfan'), fals
 const rdHome = new RegExp(feedSite('reddit').options[0]!.page!.path, 'i');
 check('reddit portada', ['/', '/best/', '/r/popular/', '/r/all'].map((p) => rdHome.test(p)), [true, true, true, true]);
 check('reddit subreddit no', ['/r/typescript/', '/r/allergies/', '/user/x'].map((p) => rdHome.test(p)), [false, false, false]);
+
+// Lápiz y viruta
+check('ondas por duración', [1, 7, 25, 50, 60, 90, 120, 600].map(waveCount), [20, 21, 25, 50, 60, 45, 60, 60]);
+check('ondas con datos raros', [0, -3, NaN].map(waveCount), [20, 20, 20]);
+check('lápiz que se gasta', [0, 0.5, 1, 2, -1].map((p) => wornLength(400, 80, p)), [400, 240, 80, 80, 400]);
+check('barra corta: lápiz más fino, no más alto', [barThickness(210, 26), barThickness(21, 26), barThickness(1, 26)], [26, 10, 1]);
+{
+  const base = { cx: 0, cy: 0, r: 100, width: 20, waves: 50 };
+  check('sin progreso no hay viruta', shavingPaths({ ...base, progress: 0 }), []);
+  const half = shavingPaths({ ...base, progress: 0.5 });
+  check('pocos trazos aunque haya muchas ondas', half.length, 10);
+  const nums = (shavingPaths({ ...base, progress: 1.4 }).map((p) => p.d).join(' ').match(/-?[\d.]+/g) ?? []).map(Number);
+  check('viruta dentro de su sitio', nums.every((n) => Number.isFinite(n) && Math.abs(n) <= 114), true);
+}
+check('minutos', [0, 5, 60, 75, 125].map((m) => formatMinutes(m).replaceAll('\u00a0', ' ')), ['0 min', '5 min', '1 h', '1 h 15 min', '2 h 5 min']);
+check('minutos que redondean a la hora', formatMinutes(59.7).replaceAll('\u00a0', ' '), '1 h');
+
+// Aviso antes de un horario. El 22-12-2026 es martes (2).
+{
+  const s = (over = {}) => ({ id: 'a', name: 'A', days: [2], start: '09:00', end: '13:00', enabled: true, ...over });
+  const at = (h: number, m: number, sec = 0) => new Date(2026, 11, 22, h, m, sec);
+  const soon = (list: ReturnType<typeof s>[], d: Date) => startingSoon(list, d, 5)?.schedule.id ?? null;
+  check('avisa con 5 min justos', soon([s()], at(8, 55)), 'a');
+  check('no avisa antes', soon([s()], at(8, 54, 59)), null);
+  check('no avisa si ya ha empezado', soon([s()], at(9, 0)), null);
+  check('no avisa otro día', soon([s({ days: [3] })], at(8, 57)), null);
+  check('no avisa si está apagado', soon([s({ enabled: false })], at(8, 57)), null);
+  check('avisa cruzando la medianoche', soon([s({ days: [3], start: '00:02', end: '01:00' })], at(23, 58)), 'a');
+  check('avisa del primero', soon([s({ start: '09:03' }), s({ id: 'b' })], at(8, 58)), 'b');
+  check('horario vacío', nextStart(s({ end: '09:00' }), at(8, 0)), null);
+}
+// «¿Lo has terminado?»
+{
+  const f = { task: 'Informe', minutes: 25, cycle: 1, endedAt: 1000 };
+  check('pregunta por la tarea', currentTask(f, 2000)?.task, 'Informe');
+  check('al cabo de una hora ya no', currentTask(f, 1000 + TASK_WINDOW_MS), null);
+  check('sin tarea no pregunta', [currentTask({ ...f, task: '' }, 2000), currentTask(null, 0)], [null, null]);
+}
 
 if (fail) throw new Error(`${fail} pruebas fallidas`);
 console.log('\nTodo OK');

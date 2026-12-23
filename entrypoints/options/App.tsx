@@ -35,36 +35,23 @@ const NAV: { id: string; label: Key }[] = [
   { id: 'general', label: 'navGeneral' },
 ];
 
-/** La sección que ocupa la parte de arriba de la ventana, para marcarla en el índice. */
-function useActiveSection(ids: string[], ready: boolean) {
-  const [active, setActive] = useState(ids[0]);
+/** La sección abierta va en la dirección (#profiles), así que atrás y recargar funcionan. */
+function useOpenSection(): string {
+  const read = () => {
+    const id = location.hash.slice(1);
+    return NAV.some((n) => n.id === id) ? id : NAV[0]!.id;
+  };
+  const [open, setOpen] = useState(read);
   useEffect(() => {
-    if (!ready) return;
     const update = () => {
-      // Al llegar al final, la última sección cuenta aunque no llegue arriba.
-      if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) {
-        setActive(ids[ids.length - 1]);
-        return;
-      }
-      let current = ids[0];
-      for (const id of ids) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.3) current = id;
-      }
-      setActive(current);
+      setOpen(read());
+      window.scrollTo(0, 0);
     };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
-  }, [ids, ready]);
-  return active;
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
+  return open;
 }
-
-const NAV_IDS = NAV.map((n) => n.id);
 
 export default function App() {
   const { t, lang } = useT();
@@ -81,7 +68,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = `${t('settings')} · MindSharpener`;
+    document.title = `${t('settings')} - MindSharpener`;
   }, [t]);
 
   const ready = !!(
@@ -93,45 +80,40 @@ export default function App() {
     history &&
     rawSession !== undefined
   );
-  const active = useActiveSection(NAV_IDS, ready);
+  const open = useOpenSection();
 
   if (!ready || !settings || !profiles || !schedules || !state || !stats || !history) {
-    return <div className="min-h-screen glow-idle" />;
+    return <div className="min-h-screen" />;
   }
   const locked = state.active;
   const activeIds = state.active ? (state.profileIds ?? []) : [];
 
   return (
-    <div className="min-h-screen glow-idle">
+    <div className="min-h-screen glow-settings">
       <div className="max-w-5xl mx-auto px-5 md:px-8 md:grid md:grid-cols-[200px_minmax(0,1fr)] md:gap-14">
         <aside className="md:sticky md:top-0 md:h-screen md:py-12 pt-10 pb-6 flex flex-col gap-8">
           <header className="flex flex-col gap-1.5">
-            <span className="text-[17px] font-medium tracking-tight">
-              Mind<span className="text-edge">Sharpener</span>
+            <span className="flex items-center gap-2.5 font-display text-[22px] leading-none">
+              <img src="/icon/48.png" width={28} height={28} alt="" />
+              MindSharpener
             </span>
-            <span className="eyebrow text-muted">{t('settings')}</span>
           </header>
 
           <nav aria-label={t('navLabel')}>
             <ul className="flex flex-wrap md:flex-col md:flex-nowrap gap-1.5 md:gap-0.5">
               {NAV.map((n) => {
-                const current = active === n.id;
+                const current = open === n.id;
                 return (
                   <li key={n.id}>
                     <a
                       href={`#${n.id}`}
-                      aria-current={current ? 'location' : undefined}
-                      className={`flex items-center gap-2.5 h-8 md:h-9 rounded-full px-3 text-[13px] whitespace-nowrap transition-colors ${
+                      aria-current={current ? 'page' : undefined}
+                      className={`flex items-center gap-2.5 h-9 rounded-full px-3.5 text-base whitespace-nowrap transition-colors ${
                         current
-                          ? 'bg-white/[0.08] text-paper'
+                          ? 'bg-white/10 text-paper'
                           : 'text-soft hover:text-paper hover:bg-white/[0.04]'
                       }`}
                     >
-                      <span
-                        className={`hidden md:block size-1.5 rounded-full transition-colors ${
-                          current ? 'bg-edge' : 'bg-white/15'
-                        }`}
-                      />
                       {t(n.label)}
                     </a>
                   </li>
@@ -139,46 +121,48 @@ export default function App() {
               })}
             </ul>
           </nav>
-
-          <p className="hidden md:block mt-auto text-xs leading-relaxed text-muted">{t('tagline')}</p>
         </aside>
 
-        <main className="flex flex-col gap-16 pb-24 md:py-12">
+        <main className="flex flex-col gap-10 pb-24 md:py-12">
           {locked && (
-            <div className="-mb-8">
-              <Notice>{t('lockedNotice')}</Notice>
-            </div>
+            <Notice>{t('lockedNotice')}</Notice>
           )}
 
-          <ProgressPanel
-            stats={stats}
-            history={history}
-            session={rawSession ? normalizeSession(rawSession) : null}
-            settings={settings}
-            lang={lang}
-            t={t}
-          />
-          <ProfilesSection profiles={profiles} schedules={schedules} activeIds={activeIds} t={t} />
-          <Schedules schedules={schedules} profiles={profiles} locked={locked} t={t} />
-          <PausePrefs settings={settings} locked={locked} t={t} />
-          <FeedPrefs settings={settings} profiles={profiles} locked={locked} t={t} />
-
-          <Section id="sessions" title={t('navSessions')}>
-            <div className="flex flex-col gap-10">
-              <PomodoroPrefs settings={settings} t={t} />
-              <FrictionPrefs settings={settings} locked={locked} t={t} />
-              <PassPrefs settings={settings} locked={locked} t={t} />
-            </div>
-          </Section>
-
-          <Section id="general" title={t('navGeneral')}>
-            <div className="flex flex-col gap-10">
-              <LanguagePrefs settings={settings} t={t} />
-              <Backup locked={locked} t={t} />
-            </div>
-          </Section>
-
-          <p className="md:hidden text-xs leading-relaxed text-muted">{t('tagline')}</p>
+          {open === 'progress' && (
+            <ProgressPanel
+              stats={stats}
+              history={history}
+              session={rawSession ? normalizeSession(rawSession) : null}
+              settings={settings}
+              lang={lang}
+              t={t}
+            />
+          )}
+          {open === 'profiles' && (
+            <ProfilesSection profiles={profiles} schedules={schedules} activeIds={activeIds} t={t} />
+          )}
+          {open === 'schedules' && (
+            <Schedules schedules={schedules} profiles={profiles} settings={settings} locked={locked} t={t} />
+          )}
+          {open === 'pause' && <PausePrefs settings={settings} locked={locked} t={t} />}
+          {open === 'feeds' && <FeedPrefs settings={settings} profiles={profiles} locked={locked} t={t} />}
+          {open === 'sessions' && (
+            <Section id="sessions" title={t('navSessions')}>
+              <div className="flex flex-col gap-11">
+                <FrictionPrefs settings={settings} locked={locked} t={t} />
+                <PomodoroPrefs settings={settings} t={t} />
+                <PassPrefs settings={settings} locked={locked} t={t} />
+              </div>
+            </Section>
+          )}
+          {open === 'general' && (
+            <Section id="general" title={t('navGeneral')}>
+              <div className="flex flex-col gap-11">
+                <LanguagePrefs settings={settings} t={t} />
+                <Backup locked={locked} t={t} />
+              </div>
+            </Section>
+          )}
         </main>
       </div>
     </div>

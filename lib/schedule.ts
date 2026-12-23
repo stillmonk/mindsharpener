@@ -42,3 +42,30 @@ export function findActiveSchedule(list: Schedule[], date: Date): Schedule | und
 export function findActiveSchedules(list: Schedule[], date: Date): Schedule[] {
   return list.filter((s) => isScheduleActive(s, date));
 }
+
+/** Próximo comienzo (epoch ms) entre lo que queda de hoy y mañana, o null. */
+export function nextStart(s: Schedule, date: Date): number | null {
+  const start = toMinutes(s.start);
+  if (!s.enabled || start === toMinutes(s.end)) return null;
+  for (const offset of [0, 1]) {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset);
+    d.setHours(Math.floor(start / 60), start % 60, 0, 0);
+    if (s.days.includes(d.getDay()) && d > date) return d.getTime();
+  }
+  return null;
+}
+
+/** El primer horario que empieza dentro de `minutes`, si hay alguno. */
+export function startingSoon(
+  list: Schedule[],
+  date: Date,
+  minutes: number,
+): { schedule: Schedule; start: number } | null {
+  return (
+    list
+      .map((schedule) => ({ schedule, start: nextStart(schedule, date) }))
+      .filter((x): x is { schedule: Schedule; start: number } => x.start !== null)
+      .filter((x) => x.start - date.getTime() <= minutes * 60_000)
+      .sort((a, b) => a.start - b.start)[0] ?? null
+  );
+}

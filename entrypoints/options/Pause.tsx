@@ -2,7 +2,7 @@ import { BLOCK_PRESETS, updateSettings, type Settings } from '@/lib/storage';
 import { BLOCK_CATEGORIES } from '@/lib/categories';
 import type { T } from '@/lib/i18n';
 import { DomainList } from './Lists';
-import { Group, Section, Select, card } from './ui';
+import { Group, Section, Select } from './ui';
 
 const WAITS = [3, 5, 10, 20];
 const LIMITS = [0, 10, 15, 30, 45, 60, 90];
@@ -22,18 +22,16 @@ export function PausePrefs({ settings, locked, t }: { settings: Settings; locked
 
   return (
     <Section id="pause" title={t('pauseTitle')} desc={t('pauseDesc')}>
-      <div className={`${card} flex flex-col gap-6 p-5 sm:p-6`}>
-        <DomainList
-          title={t('pauseSites')}
-          domains={pause.sites}
-          presets={BLOCK_PRESETS}
-          categories={BLOCK_CATEGORIES}
-          canAdd
-          canRemove={!locked}
-          onChange={(sites) => set({ sites })}
-          t={t}
-        />
-      </div>
+      <DomainList
+        title={t('pauseSites')}
+        domains={pause.sites}
+        presets={BLOCK_PRESETS}
+        categories={BLOCK_CATEGORIES}
+        canAdd
+        canRemove={!locked}
+        onChange={(sites) => set({ sites })}
+        t={t}
+      />
       {pause.sites.length > 0 && (
         <>
           <Group>
@@ -53,7 +51,6 @@ export function PausePrefs({ settings, locked, t }: { settings: Settings; locked
               onChange={(v) => set({ dailyLimit: v })}
             />
           </Group>
-          <p className="text-xs text-muted max-w-prose">{t('pauseSessionNote')}</p>
         </>
       )}
     </Section>

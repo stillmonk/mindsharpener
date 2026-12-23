@@ -1,4 +1,6 @@
-import { historyItem, sessionItem, statsItem, type FocusSession } from './storage';
+export { formatMinutes } from './format';
+import { finishedTaskItem, historyItem, sessionItem, statsItem, type FocusSession } from './storage';
+import { currentTask } from './task';
 import { dayKey, emptyDay, minutesByDay, pruneHistory } from './policy';
 
 /** Compatibilidad con sesiones guardadas por la v0.1 (sin kind/cycle). */
@@ -19,6 +21,7 @@ export async function startFocus(
   cycle = 1,
 ): Promise<void> {
   const now = Date.now();
+  await finishedTaskItem.setValue(null);
   await sessionItem.setValue({
     kind: 'focus',
     startedAt: now,
@@ -106,6 +109,26 @@ export async function skipBreak(): Promise<void> {
   await startFocus(session.focusMinutes, session.task, session.profileId, session.cycle + 1);
 }
 
+/** «Sí, hecho»: se olvida la tarea. Si estás en el descanso, la próxima sesión empieza sin ella. */
+export async function completeTask(): Promise<void> {
+  await finishedTaskItem.setValue(null);
+  const raw = await sessionItem.getValue();
+  if (raw?.kind === 'break') await sessionItem.setValue({ ...raw, task: '' });
+}
+
+/** «Todavía no»: no se vuelve a preguntar, pero la tarea queda escrita para la próxima sesión. */
+export async function postponeTask(): Promise<void> {
+  const finished = await finishedTaskItem.getValue();
+  if (finished) await finishedTaskItem.setValue({ ...finished, later: true });
+}
+
+/** «Sigo otra sesión»: la misma tarea, con la misma duración y el mismo perfil. */
+export async function continueTask(): Promise<void> {
+  const finished = currentTask(await finishedTaskItem.getValue(), Date.now());
+  if (!finished || (await sessionItem.getValue())) return;
+  await startFocus(finished.minutes, finished.task, finished.profileId, finished.cycle + 1);
+}
+
 export function formatRemaining(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const h = Math.floor(total / 3600);
@@ -114,13 +137,6 @@ export function formatRemaining(ms: number): string {
   const mm = String(m).padStart(2, '0');
   const ss = String(s).padStart(2, '0');
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
-}
-
-/** 95 → "1h 35m", 40 → "40m". */
-export function formatMinutes(total: number): string {
-  const h = Math.floor(total / 60);
-  const m = Math.round(total % 60);
-  return h > 0 ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
 }
 
 export function formatClock(epoch: number, lang: string): string {
