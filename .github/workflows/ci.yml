@@ -29,11 +29,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: mindsharpener-chrome
+          include-hidden-files: true # .output empieza por punto
           path: .output/*-chrome.zip
 
       - uses: actions/upload-artifact@v4
         with:
           name: mindsharpener-firefox
+          include-hidden-files: true # .output empieza por punto
           path: |
             .output/*-firefox.zip
             .output/*-sources.zip
