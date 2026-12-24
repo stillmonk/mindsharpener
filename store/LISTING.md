@@ -75,6 +75,7 @@ What's new in 0.6.0
 | Icono de la tienda (128×128) | `store/icon-128.png` (el icono a 96×96 con 16 px de margen transparente, como pide Google) |
 | Capturas (1280×800) | `store/screenshots/<idioma>/1…5-*.png`, en ese orden |
 | Imagen promocional pequeña (440×280) | `store/screenshots/<idioma>/promo-small-440x280.png` |
+| Vídeo promocional | Enlace de YouTube, uno por idioma (ver *Vídeo promocional*) |
 | Sitio web | https://github.com/stillmonk/mindsharpener |
 | Asistencia | https://github.com/stillmonk/mindsharpener/issues |
 
@@ -178,6 +179,17 @@ MindSharpener helps users stay focused by blocking distracting websites during f
 ## Regenerar las capturas
 
 Las capturas se hicieron con la extensión real y datos de ejemplo (sin datos personales). Si cambia la interfaz, vuelve a generarlas antes de actualizar la ficha.
+
+## Vídeo promocional
+
+40 segundos con la extensión real, datos de ejemplo y una web inventada. Con Brave y `ffmpeg` instalados:
+
+```
+npm run build
+node scripts/promo-video.mjs store/video <carpeta-temporal>
+```
+
+Deja `mindsharpener-es.mp4` y `mindsharpener-en.mp4` en `store/video/`, que no se guarda en git. Súbelos a YouTube y pega los enlaces en la ficha de cada idioma. AMO solo admite imágenes.
 
 ---
 
