@@ -10,3 +10,6 @@ Thumbs.db
 
 # Análisis interno de la competencia (no publicar)
 store/COMPETENCIA.md
+
+# Vídeos promocionales: se generan con scripts/promo-video.mjs
+store/video/
