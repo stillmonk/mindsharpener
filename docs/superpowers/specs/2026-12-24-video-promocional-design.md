@@ -28,3 +28,18 @@
 ## A criterio de quien lo construya
 
 Cómo se capturan los fotogramas, las transiciones y el montaje con `ffmpeg`. Los vídeos no se guardan en git; el script sí.
+
+## Segunda versión (sustituye al guion de arriba)
+
+Empieza por el problema y acaba volviendo a él, con planos cerrados y carteles. 46 s, con y sin música; la música la sintetiza el script, así que no depende de licencias.
+
+| Tiempo | Qué se ve | Rótulo (es) |
+|---|---|---|
+| 0–6,5 s | La web que distrae y un reloj que salta de 16:05 a 17:32 | «Solo ibas a mirar una cosa.» → «Y se te ha ido la tarde.» |
+| 6,5–9 s | Marca, con el lápiz subrayando | «Saca punta a tu atención.» |
+| 9–15,5 s | Escribir la tarea y empezar | «Di en qué vas a trabajar» |
+| 15,5–22 s | La página de foco; la sesión, a cámara rápida | (el de la propia página) |
+| 22–27,5 s | Fin de la sesión y progreso | «¿Lo has terminado?», «Cada día, un lápiz» |
+| 27,5–29,5 s | Cartel | «¿Seguro que solo una cosa?» |
+| 29,5–41 s | Pausa consciente: a qué vienes, cinco minutos y vuelta | «Cinco minutos.» |
+| 41–46 s | Logo | «Sin IA. Sin cuentas. Tus datos no salen del navegador.» |

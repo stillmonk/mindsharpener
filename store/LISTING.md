@@ -182,14 +182,14 @@ Las capturas se hicieron con la extensión real y datos de ejemplo (sin datos pe
 
 ## Vídeo promocional
 
-40 segundos con la extensión real, datos de ejemplo y una web inventada. Con Brave y `ffmpeg` instalados:
+46 segundos con la extensión real, datos de ejemplo y una web inventada. Con Brave y `ffmpeg` instalados:
 
 ```
 npm run build
 node scripts/promo-video.mjs store/video <carpeta-temporal>
 ```
 
-Deja `mindsharpener-es.mp4` y `mindsharpener-en.mp4` en `store/video/`, que no se guarda en git. Súbelos a YouTube y pega los enlaces en la ficha de cada idioma. AMO solo admite imágenes.
+Deja `mindsharpener-es.mp4` y `mindsharpener-en.mp4` en `store/video/`, que no se guarda en git, y una copia de cada uno con música (`-musica.mp4`), sintetizada por el propio script (`scripts/promo-music.mjs`). Súbelos a YouTube y pega los enlaces en la ficha de cada idioma. AMO solo admite imágenes.
 
 ---
 
