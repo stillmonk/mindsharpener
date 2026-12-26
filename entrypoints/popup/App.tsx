@@ -3,6 +3,7 @@ import {
   blockingStateItem,
   finishedTaskItem,
   historyItem,
+  panelSideHintSeenItem,
   profilesItem,
   sessionItem,
   updateSettings,
@@ -159,6 +160,7 @@ export default function App({ panel = false }: { panel?: boolean }) {
               <span>{shownProfile ? willBlock(shownProfile, t) : ''}</span>
               <ShortcutHint t={t} />
             </footer>
+            {panel && import.meta.env.FIREFOX && <PanelSideHint t={t} />}
           </>
         )}
       </div>
@@ -659,6 +661,34 @@ function PinButton({ t }: { t: T }) {
       <rect x="3" y="4" width="18" height="16" rx="3" />
       <path d="M15 4v16" />
     </IconButton>
+  );
+}
+
+/**
+ * Firefox decide en qué lado va el panel y no deja que lo cambie una extensión:
+ * solo podemos explicar cómo se hace. «Entendido» quita la ayuda para siempre.
+ */
+function PanelSideHint({ t }: { t: T }) {
+  const seen = useStorageItem(panelSideHintSeenItem);
+  const [open, setOpen] = useState(false);
+  if (seen !== false) return null;
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="self-start text-[13px] text-soft hover:text-paper transition-colors"
+      >
+        {t('panelSideAsk')}
+      </button>
+    );
+  }
+  return (
+    <div role="status" className="flex flex-col items-start gap-2 text-[13px] text-soft">
+      <p>{t('panelSideHow')}</p>
+      <button className={answerBtn} onClick={() => panelSideHintSeenItem.setValue(true)}>
+        {t('panelSideOk')}
+      </button>
+    </div>
   );
 }
 

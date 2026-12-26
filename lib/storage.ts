@@ -234,6 +234,11 @@ export const finishedTaskItem = storage.defineItem<FinishedTask | null>('local:f
   fallback: null,
 });
 
+/** Ya ha leído cómo pasar el panel a la derecha (solo Firefox). */
+export const panelSideHintSeenItem = storage.defineItem<boolean>('local:panelSideHintSeen', {
+  fallback: false,
+});
+
 export const blockingStateItem = storage.defineItem<BlockingState>('local:blockingState', {
   fallback: { active: false, source: null },
 });
