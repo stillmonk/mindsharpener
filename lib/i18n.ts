@@ -267,6 +267,11 @@ const es = {
   // Atajo
   setShortcut: 'Configurar atajo de teclado',
   pinPanel: 'Fijar en el panel lateral',
+  // Los nombres entre comillas son los de los menús de Firefox en cada idioma.
+  panelSideAsk: '¿Lo prefieres a la derecha?',
+  panelSideHow:
+    'Haz clic derecho en el botón de barras laterales de Firefox, elige «Personalizar el panel lateral» y marca «Mover barra lateral a la derecha». Cambiarán de lado todas tus barras laterales.',
+  panelSideOk: 'Entendido',
 
   // Inicio (anillo del día)
   greetMorning: 'Buenos días',
@@ -563,6 +568,10 @@ const en: Record<Key, string> = {
 
   setShortcut: 'Set keyboard shortcut',
   pinPanel: 'Pin to the side panel',
+  panelSideAsk: 'Prefer it on the right?',
+  panelSideHow:
+    'Right-click the Firefox sidebars button, choose “Customize Sidebar” and tick “Move sidebar to the right”. All your sidebars will switch sides.',
+  panelSideOk: 'Got it',
 
   greetMorning: 'Good morning',
   greetAfternoon: 'Good afternoon',
