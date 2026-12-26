@@ -13,14 +13,17 @@ export function useStorageItem<V>(item: WxtStorageItem<V, any>): V | undefined {
   return value;
 }
 
-/** Devuelve Date.now() actualizado cada `intervalMs`. */
+/**
+ * Repinta cada `intervalMs` y devuelve la hora de este pintado, no la del último
+ * tic: si no, una sesión recién empezada parecería del futuro y marcaría 25:01.
+ */
 export function useNow(intervalMs = 1000): number {
-  const [now, setNow] = useState(Date.now());
+  const [, tick] = useState(0);
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
+    const id = setInterval(() => tick((n) => n + 1), intervalMs);
     return () => clearInterval(id);
   }, [intervalMs]);
-  return now;
+  return Date.now();
 }
 
 export function useSettings(): Settings | undefined {
